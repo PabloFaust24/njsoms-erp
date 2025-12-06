@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Payroll - NJSOMS ERP</title>
+
+  <!-- Local stylesheet (kept) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <style>
+    /* --- Layout & Cards --- */
+    .payroll-dashboard { display: grid; gap: 20px; margin-bottom: 20px; grid-template-columns: 1fr; }
+    @media (min-width:768px) { .payroll-dashboard { grid-template-columns: repeat(2,1fr); } }
+    @media (min-width:1024px) { .payroll-dashboard { grid-template-columns: repeat(4,1fr); } }
+
+    .stat-card { background: linear-gradient(135deg,#c71c0f 0%,#e02313 100%); color:#fff; padding:20px; border-radius:10px; box-shadow:0 4px 15px rgba(199,28,15,0.3); }
+    .stat-card h3 { margin:0 0 10px 0; font-size:14px; opacity:0.9; } 
+    .stat-card .stat-value { font-size:28px; font-weight:700; margin:5px 0; }
+    .stat-card .stat-label { font-size:12px; opacity:0.8; }
+
+    /* --- Tabs --- */
+    .tabs { display:flex; gap:10px; margin-bottom:20px; border-bottom:2px solid #e0e0e0; }
+    .tab { padding:12px 24px; background:none; border:none; border-bottom:3px solid transparent; cursor:pointer; font-size:16px; font-weight:700; color:#666; transition:all .2s; }
+    .tab:hover { color:#c71c0f; }
+    .tab.active { color:#c71c0f; border-bottom-color:#c71c0f; }
+
+    .tab-content { display:none; }
+    .tab-content.active { display:block; }
+
+    /* --- modals --- */
+    .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); overflow-y:auto; }
+    .modal.show, .modal[aria-hidden="false"] { display:block; }
+    .modal-content { background:#fff; margin:50px auto; padding:20px; border-radius:10px; width:90%; max-width:700px; box-shadow:0 4px 15px rgba(0,0,0,0.3); }
+    .modal-header { margin-bottom:20px; border-bottom:2px solid #c71c0f; padding-bottom:10px; }
+    .modal-header h3 { margin:0; color:#c71c0f; font-size:20px; }
+
+    .form-group { margin-bottom:15px; }
+    .form-group label { display:block; margin-bottom:6px; font-weight:700; color:#333; font-size:14px; }
+    .form-group input, .form-group select, .form-group textarea { width:100%; padding:12px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline:none; border-color:#c71c0f; }
+
+    .form-actions { display:flex; gap:10px; margin-top:10px; }
+    .form-actions button { flex:1; padding:12px; border:none; border-radius:6px; cursor:pointer; font-weight:700; font-size:14px; }
+
+    .btn-save { background:#c71c0f; color:#fff; }
+    .btn-save:hover { background:#a01509; }
+    .btn-cancel { background:#6c757d; color:#fff; }
+    .btn-cancel:hover { background:#5a6268; }
+
+    .action-buttons { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+    .btn-edit, .btn-delete, .btn-mark-paid { padding:6px 12px; border:none; border-radius:5px; cursor:pointer; font-size:12px; color:#fff; font-weight:700; }
+    .btn-edit { background:#28a745; } .btn-edit:hover{ background:#218838; }
+    .btn-delete { background:#dc3545; } .btn-delete:hover{ background:#c82333; }
+    .btn-mark-paid { background:#007bff; } .btn-mark-paid:hover{ background:#0056b3; }
+
+    .btn-primary { padding:10px 16px; border-radius:6px; background:#c71c0f; color:#fff; border:none; cursor:pointer; font-weight:700; }
+    .btn-secondary { padding:10px 16px; border-radius:6px; background:#6c757d; color:#fff; border:none; cursor:pointer; font-weight:700; }
+
+    .empty-state { text-align:center; padding:40px; color:#999; font-style:italic; }
+
+    .table { width:100%; border-collapse:collapse; }
+    .table th, .table td { padding:12px 8px; text-align:left; border-bottom:1px solid #eee; vertical-align:middle; }
+    .table thead th { background:#f7f9fa; color:#666; font-weight:700; font-size:13px; }
+
+    .status-badge { padding:4px 8px; border-radius:4px; font-size:12px; font-weight:700; }
+    .status-paid { background:#d4edda; color:#155724; }
+    .status-pending { background:#fff3cd; color:#856404; }
+
+    .filter-section { background:#f5f5f5; padding:15px; border-radius:8px; margin-bottom:20px; display:none; }
+    .table-responsive { overflow-x:auto; }
+
+    /* small helpers */
+    .text-muted { color:#777; font-size:13px; }
+
+    /* Request Edit specific styles */
+    .btn-request-edit { background:#ffc107; color:#111; padding:6px 12px; border-radius:5px; border:none; cursor:pointer; font-weight:700; }
+    .btn-request-edit:hover { filter:brightness(.98); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Payroll Module</h1>
+    <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+  </header>
+
+  <main class="main-content">
+    <div class="card">
+      <!-- Dashboard Stats -->
+      <div class="payroll-dashboard">
+        <div class="stat-card">
+          <h3>Total Employees</h3>
+          <div class="stat-value" id="totalEmployees">0</div>
+          <div class="stat-label">Active staff</div>
+        </div>
+        <div class="stat-card">
+          <h3>This Month Payroll</h3>
+          <div class="stat-value" id="monthPayroll">₱0.00</div>
+          <div class="stat-label">Current month</div>
+        </div>
+        <div class="stat-card">
+          <h3>Total Payroll</h3>
+          <div class="stat-value" id="totalPayroll">₱0.00</div>
+          <div class="stat-label">All time</div>
+        </div>
+        <div class="stat-card">
+          <h3>Average Salary</h3>
+          <div class="stat-value" id="avgSalary">₱0.00</div>
+          <div class="stat-label">Per employee</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs" role="tablist" aria-label="Payroll Tabs">
+        <button class="tab active" onclick="switchTab('employees')" role="tab" aria-selected="true">👥 Employees</button>
+        <button class="tab" onclick="switchTab('payroll')" role="tab" aria-selected="false">💸 Payroll Records</button>
+      </div>
+
+      <!-- EMPLOYEES TAB -->
+      <div id="employeesTab" class="tab-content active" role="tabpanel">
+        <div class="controls">
+          <div class="search-box">
+            <input type="text" id="empSearchInput" placeholder="🔍 Search employees..." />
+          </div>
+          <button class="btn-primary" onclick="openEmployeeModal()">+ Add Employee</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Name</th><th>Position</th><th>Base Salary</th><th>Hire Date</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="employeesTableBody">
+              <tr><td colspan="6" class="empty-state">Loading employees...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAYROLL TAB -->
+      <div id="payrollTab" class="tab-content" role="tabpanel">
+        <div class="action-buttons" style="align-items:center;">
+          <button class="btn-primary" onclick="openPayrollModal()">+ Compute Payroll</button>
+          <button class="btn-secondary" onclick="togglePayrollFilters()">🔍 Filters</button>
+        </div>
+
+        <div class="filter-section" id="payrollFilterSection">
+          <h3 style="margin-top:0;">Filter Payroll Records</h3>
+          <div class="filter-row" style="display:grid; gap:10px; grid-template-columns:1fr;">
+            <input type="month" id="filterMonth" placeholder="Select Month" />
+            <select id="filterEmployee"><option value="">All Employees</option></select>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn-primary" onclick="applyPayrollFilters()">Apply Filters</button>
+            <button class="btn-secondary" onclick="clearPayrollFilters()">Clear</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Period</th><th>Employee</th><th>Position</th><th>Base Salary</th><th>Deductions</th><th>Net Pay</th><th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="payrollTableBody">
+              <tr><td colspan="8" class="empty-state">Loading payroll records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Optional: My Edit Requests card -->
+      <div class="card" style="margin-top:20px;">
+        <h3>My Edit Requests</h3>
+        <div id="myEditRequestsList" class="table-responsive">
+          <p style="text-align:center; color:#777; padding:20px;">Loading...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add/Edit Employee Modal -->
+  <div id="employeeModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="employeeModalTitle">Add Employee</h3></div>
+      <form id="employeeForm">
+        <input type="hidden" id="employeeId">
+        <div class="form-group"><label for="employeeName">Full Name *</label><input id="employeeName" type="text" required></div>
+        <div class="form-group"><label for="employeePosition">Position</label><input id="employeePosition" type="text" placeholder="e.g., Teacher, Principal"></div>
+        <div class="form-group"><label for="employeeSalary">Monthly Salary (₱) *</label><input id="employeeSalary" type="number" step="0.01" min="0" required></div>
+        <div class="form-group"><label for="employeeHireDate">Hire Date</label><input id="employeeHireDate" type="date"></div>
+        <div class="form-actions"><button class="btn-save" type="submit">Save Employee</button><button class="btn-cancel" type="button" onclick="closeEmployeeModal()">Cancel</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Compute Payroll Modal -->
+  <div id="payrollModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header"><h3>Compute Payroll</h3></div>
+      <form id="payrollForm">
+        <div class="form-group">
+          <label for="payrollEmployee">Employee *</label>
+          <select id="payrollEmployee" required><option value="">Select employee...</option></select>
+        </div>
+        <div class="form-group"><label for="periodStart">Period Start *</label><input id="periodStart" type="date" required></div>
+        <div class="form-group"><label for="periodEnd">Period End *</label><input id="periodEnd" type="date" required></div>
+        <div class="form-group"><label for="deductions">Deductions (₱)</label><input id="deductions" type="number" step="0.01" min="0" value="0"></div>
+        <div class="form-group" id="payrollSummary" style="background:#f5f5f5; padding:15px; border-radius:5px; display:none;">
+          <strong>Payroll Summary:</strong><br>Base Salary: <span id="summaryBaseSalary">₱0.00</span><br>Deductions: <span id="summaryDeductions">₱0.00</span><br><strong>Net Pay: <span id="summaryNetPay">₱0.00</span></strong>
+        </div>
+        <div class="form-actions"><button class="btn-save" type="submit">Compute & Save</button><button class="btn-cancel" type="button" onclick="closePayrollModal()">Cancel</button></div>
+      </form>
+    </div>
+  </div>
+    <!-- Request Edit Modal -->
+  <div id="requestEditModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header"><h3>Request Payroll Edit</h3></div>
+
+      <form id="requestEditForm">
+        <input type="hidden" id="request_payroll_id">
+        <div id="payrollSummaryDetails" style="background:#f5f5f5; padding:15px; border-radius:5px; margin-bottom:20px;">
+          <!-- populated by JS -->
+        </div>
+
+        <div class="form-group">
+          <label for="editReason">Reason for Edit Request *</label>
+          <textarea id="editReason" rows="4" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:5px;" placeholder="Please explain why this payroll record needs to be edited..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-save" type="submit">Submit Request</button>
+          <button class="btn-cancel" type="button" onclick="closeRequestEditModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+<!-- EDIT PAYROLL MODAL -->
+<div id="editPayrollModal" class="modal" aria-hidden="true">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit Payroll Record</h3>
+    </div>
+
+    <form id="editPayrollForm">
+      <input type="hidden" id="edit_payroll_id">
+
+      <div class="form-group">
+        <label>Employee</label>
+        <input id="edit_employee_name" type="text" disabled>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_period_start">Period Start</label>
+        <input id="edit_period_start" type="date" required>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_period_end">Period End</label>
+        <input id="edit_period_end" type="date" required>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_base_salary">Base Salary (₱)</label>
+        <input id="edit_base_salary" type="number" step="0.01" min="0" required>
+      </div>
+
+      <div class="form-group">
+        <label for="edit_deductions">Deductions (₱)</label>
+        <input id="edit_deductions" type="number" step="0.01" min="0" required>
+      </div>
+
+      <div class="form-group">
+        <label>Net Pay (Auto-calculated)</label>
+        <input id="edit_net_pay" type="number" step="0.01" min="0" disabled>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-save">Save Changes</button>
+        <button type="button" class="btn-cancel" onclick="closeEditPayrollModal()">Cancel</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+  <script>
+    /*******************************
+     * Global state
+     *******************************/
+    let employees = [];
+    let payrolls = [];
+    let currentPayrollFilters = {};
+
+    /*******************************
+     * Initialization
+     *******************************/
+    window.addEventListener('load', () => {
+      loadSummary();
+      loadEmployees();
+      loadPayroll();
+      loadEmployeeDropdowns();
+      loadMyEditRequests();
+    });
+
+    /*******************************
+     * TAB SWITCHING
+     *******************************/
+    function switchTab(tab) {
+      // update tab buttons
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      // event.target may not exist if called programmatically; handle gracefully
+      try { event.target.classList.add('active'); } catch(e) {}
+      // update content
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+      if (tab === 'employees') document.getElementById('employeesTab').classList.add('active');
+      else if (tab === 'payroll') document.getElementById('payrollTab').classList.add('active');
+    }
+
+    /*******************************
+     * SUMMARY
+     *******************************/
+    function loadSummary() {
+      fetch('/api/payroll/summary')
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            const s = data.summary;
+            document.getElementById('totalEmployees').textContent = s.total_employees;
+            document.getElementById('monthPayroll').textContent = '₱' + Number(s.current_month_payroll || 0).toLocaleString('en-PH', {minimumFractionDigits:2});
+            document.getElementById('totalPayroll').textContent = '₱' + Number(s.total_payroll || 0).toLocaleString('en-PH', {minimumFractionDigits:2});
+            document.getElementById('avgSalary').textContent = '₱' + Number(s.average_salary || 0).toLocaleString('en-PH', {minimumFractionDigits:2});
+          }
+        })
+        .catch(err => console.error('Error loading summary:', err));
+    }
+
+    /*******************************
+     * EMPLOYEES
+     *******************************/
+    function loadEmployees(searchQuery = '') {
+      const url = searchQuery ? `/api/employees/list?q=${encodeURIComponent(searchQuery)}` : '/api/employees/list';
+      fetch(url).then(r => r.json()).then(data => {
+        if (data.success) { employees = data.employees; renderEmployeesTable(); }
+      }).catch(err => console.error('Error loading employees:', err));
+    }
+
+    function renderEmployeesTable() {
+      const tbody = document.getElementById('employeesTableBody');
+      tbody.innerHTML = '';
+      if (!employees.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No employees found. Click "Add Employee" to get started.</td></tr>';
+        return;
+      }
+      employees.forEach(emp => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${emp.id}</td>
+          <td>${emp.name}</td>
+          <td>${emp.position || '-'}</td>
+          <td style="font-weight:bold;">₱${Number(emp.salary).toLocaleString('en-PH', {minimumFractionDigits:2})}</td>
+          <td>${emp.hire_date || '-'}</td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn-edit" onclick="editEmployee(${emp.id})">Edit</button>
+              <button class="btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // debounce search
+    let empSearchTimeout;
+    document.getElementById('empSearchInput').addEventListener('input', function(e){
+      clearTimeout(empSearchTimeout);
+      empSearchTimeout = setTimeout(()=> loadEmployees(e.target.value), 300);
+    });
+
+    /*******************************
+     * Employee modal handlers
+     *******************************/
+    function openEmployeeModal(employee=null) {
+      if (employee) {
+        document.getElementById('employeeModalTitle').textContent = 'Edit Employee';
+        document.getElementById('employeeId').value = employee.id;
+        document.getElementById('employeeName').value = employee.name;
+        document.getElementById('employeePosition').value = employee.position || '';
+        document.getElementById('employeeSalary').value = employee.salary;
+        document.getElementById('employeeHireDate').value = employee.hire_date || '';
+      } else {
+        document.getElementById('employeeModalTitle').textContent = 'Add Employee';
+        document.getElementById('employeeForm').reset();
+        document.getElementById('employeeId').value = '';
+      }
+      document.getElementById('employeeModal').classList.add('show');
+    }
+
+    function closeEmployeeModal() { document.getElementById('employeeModal').classList.remove('show'); }
+
+    document.getElementById('employeeForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      const empId = document.getElementById('employeeId').value;
+      const payload = {
+        name: document.getElementById('employeeName').value.trim(),
+        position: document.getElementById('employeePosition').value.trim(),
+        salary: parseFloat(document.getElementById('employeeSalary').value) || 0,
+        hire_date: document.getElementById('employeeHireDate').value || null
+      };
+      const url = empId ? `/api/employees/update/${empId}` : '/api/employees/add';
+      const method = empId ? 'PUT' : 'POST';
+      fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            alert(data.message);
+            closeEmployeeModal();
+            loadEmployees();
+            loadSummary();
+            loadEmployeeDropdowns();
+          } else alert('Error: ' + (data.error || 'Unknown'));
+        }).catch(err=> { console.error(err); alert('Failed to save employee'); });
+    });
+
+    function editEmployee(id){
+      const emp = employees.find(e => e.id === id);
+      if (emp) openEmployeeModal(emp);
+    }
+
+    function deleteEmployee(id){
+      const emp = employees.find(e => e.id === id);
+      if (!emp) return;
+      if (!confirm(`Delete ${emp.name}?`)) return;
+      fetch(`/api/employees/delete/${id}`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            alert('Employee deleted');
+            loadEmployees();
+            loadSummary();
+            loadEmployeeDropdowns();
+          } else alert('Error: '+(data.error||'Unknown'));
+        }).catch(err => { console.error(err); alert('Failed to delete'); });
+    }
+
+    /*******************************
+     * PAYROLL
+     *******************************/
+    function loadPayroll() {
+      let url = '/api/payroll/list';
+      const params = new URLSearchParams(currentPayrollFilters);
+      if (params.toString()) url += '?' + params.toString();
+      fetch(url).then(r=>r.json()).then(data => {
+        if (data.success) { payrolls = data.payrolls; renderPayrollTable(); }
+      }).catch(err => console.error('Error loading payroll:', err));
+    }
+
+    function renderPayrollTable() {
+  const tbody = document.getElementById('payrollTableBody');
+  tbody.innerHTML = '';
+  
+  if (!payrolls.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No payroll records found. Click "Compute Payroll" to create one.</td></tr>';
+    return;
+  }
+  
+  payrolls.forEach(async pr => {
+    const isPaid = pr.status === 'paid';
+    const tr = document.createElement('tr');
+    
+    // Check if user can edit this payroll
+    const canEdit = await canEditPayroll(pr.id);
+    const userRole = '{{ session.get("role", "") }}';
+    
+    // Build action buttons based on permissions
+    let actionButtons = '';
+    
+    if (userRole === 'admin') {
+      // Admin can always edit and delete
+      actionButtons = `
+        <button class="btn-edit" onclick="editPayroll(${pr.id})">Edit</button>
+        <button class="btn-delete" onclick="deletePayroll(${pr.id})">Delete</button>
+      `;
+    } else if (canEdit) {
+      // User has approved edit request
+      actionButtons = `
+        <button class="btn-edit" onclick="editPayroll(${pr.id})">Edit (Approved)</button>
+        <button class="btn-delete" onclick="deletePayroll(${pr.id})">Delete</button>
+      `;
+    } else {
+      // User needs to request edit permission
+      actionButtons = `
+        <button class="btn-request-edit" onclick="openRequestEditModal(${pr.id})">📝 Request Edit</button>
+      `;
+    }
+    
+    tr.innerHTML = `
+      <td>${pr.period_start} to ${pr.period_end}</td>
+      <td>${pr.employee_name}</td>
+      <td>${pr.position || '-'}</td>
+      <td>₱${Number(pr.base_salary).toLocaleString('en-PH', {minimumFractionDigits:2})}</td>
+      <td>₱${Number(pr.deductions).toLocaleString('en-PH', {minimumFractionDigits:2})}</td>
+      <td style="font-weight:bold; color:#c71c0f;">₱${Number(pr.net_pay).toLocaleString('en-PH', {minimumFractionDigits:2})}</td>
+      <td>
+        <span class="status-badge ${isPaid ? 'status-paid' : 'status-pending'}" id="status-${pr.id}">${isPaid ? 'Paid' : 'Pending'}</span>
+        ${!isPaid ? `<button class="btn-mark-paid" id="btn-${pr.id}" onclick="markAsPaid(${pr.id})">Mark as Paid</button>` : ''}
+      </td>
+      <td>${actionButtons}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+
+    function markAsPaid(payrollId) {
+      const pr = payrolls.find(p => p.id === payrollId);
+      if (!pr) return;
+      if (!confirm(`Mark payroll for ${pr.employee_name} (₱${Number(pr.net_pay).toLocaleString('en-PH', {minimumFractionDigits:2})}) as PAID?`)) return;
+      fetch(`/api/payroll/mark-paid/${payrollId}`, { method:'PUT', headers:{'Content-Type':'application/json'} })
+        .then(r=>r.json()).then(data=>{
+          if (data.success) {
+            const statusEl = document.getElementById(`status-${payrollId}`);
+            const btnEl = document.getElementById(`btn-${payrollId}`);
+            if (statusEl) { statusEl.textContent = 'Paid'; statusEl.classList.remove('status-pending'); statusEl.classList.add('status-paid'); }
+            if (btnEl) btnEl.style.display = 'none';
+            alert(data.message || 'Marked as paid');
+            loadPayroll(); loadSummary();
+          } else alert('Failed: '+(data.error||'Unknown'));
+        }).catch(err => { console.error(err); alert('Error updating status'); });
+    }
+
+    function deletePayroll(id) {
+      if (!confirm('Are you sure you want to delete this payroll record?')) return;
+      fetch(`/api/payroll/delete/${id}`, { method:'DELETE' })
+        .then(r=>r.json()).then(data=>{
+          if (data.success) { alert('Payroll deleted'); loadPayroll(); loadSummary(); }
+          else alert('Error: ' + (data.error||'Unknown'));
+        }).catch(err => { console.error(err); alert('Failed to delete payroll record'); });
+    }
+
+    /*******************************
+     * PAYROLL MODAL
+     *******************************/
+    function loadEmployeeDropdowns() {
+      fetch('/api/employees/list').then(r=>r.json()).then(data=>{
+        if (data.success) {
+          const payrollSelect = document.getElementById('payrollEmployee');
+          const filterSelect = document.getElementById('filterEmployee');
+          payrollSelect.innerHTML = '<option value="">Select employee...</option>';
+          filterSelect.innerHTML = '<option value="">All Employees</option>';
+          data.employees.forEach(emp => {
+            payrollSelect.innerHTML += `<option value="${emp.id}" data-salary="${emp.salary}">${emp.name} - ₱${Number(emp.salary).toLocaleString()}</option>`;
+            filterSelect.innerHTML += `<option value="${emp.id}">${emp.name}</option>`;
+          });
+        }
+      }).catch(err=>console.error('Error loading dropdowns',err));
+    }
+
+    function openPayrollModal() { document.getElementById('payrollForm').reset(); document.getElementById('payrollSummary').style.display='none'; document.getElementById('payrollModal').classList.add('show'); }
+    function closePayrollModal() { document.getElementById('payrollModal').classList.remove('show'); }
+
+    ['payrollEmployee','deductions'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', updatePayrollSummary);
+    });
+
+    function updatePayrollSummary() {
+      const empSelect = document.getElementById('payrollEmployee');
+      const selected = empSelect.options[empSelect.selectedIndex];
+      if (!selected || !selected.value) { document.getElementById('payrollSummary').style.display='none'; return; }
+      const baseSalary = Number(selected.dataset.salary) || 0;
+      const deductions = Number(document.getElementById('deductions').value) || 0;
+      const netPay = Math.max(0, baseSalary - deductions);
+      document.getElementById('summaryBaseSalary').textContent = '₱' + baseSalary.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('summaryDeductions').textContent = '₱' + deductions.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('summaryNetPay').textContent = '₱' + netPay.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('payrollSummary').style.display = 'block';
+    }
+
+    document.getElementById('payrollForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      const payload = {
+        emp_id: parseInt(document.getElementById('payrollEmployee').value),
+        period_start: document.getElementById('periodStart').value,
+        period_end: document.getElementById('periodEnd').value,
+        deductions: Number(document.getElementById('deductions').value) || 0
+      };
+      fetch('/api/payroll/compute', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+        .then(r=>r.json()).then(data=>{
+          if (data.success) { alert(data.message + '\\nNet Pay: ₱' + Number(data.net_pay).toLocaleString('en-PH',{minimumFractionDigits:2})); closePayrollModal(); loadPayroll(); loadSummary(); }
+          else alert('Error: ' + (data.error || 'Unknown'));
+        }).catch(err=> { console.error(err); alert('Failed to compute payroll'); });
+    });
+
+    /*******************************
+     * PAYROLL FILTERS
+     *******************************/
+    function togglePayrollFilters() {
+      const s = document.getElementById('payrollFilterSection');
+      s.style.display = (s.style.display === 'block') ? 'none' : 'block';
+    }
+    function applyPayrollFilters() {
+      currentPayrollFilters = {};
+      const month = document.getElementById('filterMonth').value;
+      const empId = document.getElementById('filterEmployee').value;
+      if (month) currentPayrollFilters.month = month;
+      if (empId) currentPayrollFilters.employee_id = empId;
+      loadPayroll();
+    }
+    function clearPayrollFilters() { currentPayrollFilters = {}; document.getElementById('filterMonth').value=''; document.getElementById('filterEmployee').value=''; loadPayroll(); }
+
+    /*******************************
+     * REQUEST PAYROLL EDIT (USER)
+     *******************************/
+    function openRequestEditModal(payrollId) {
+      const payrollRecord = payrolls.find(p => p.id === payrollId);
+      if (!payrollRecord) {
+        console.warn('Payroll record not found for id', payrollId);
+        return;
+      }
+      document.getElementById('request_payroll_id').value = payrollId;
+      document.getElementById('editReason').value = '';
+      const summary = document.getElementById('payrollSummaryDetails');
+      summary.innerHTML = `
+        <h4 style="margin:0 0 10px 0; color:#c71c0f;">Payroll Details</h4>
+        <p><strong>ID:</strong> ${payrollRecord.id}</p>
+        <p><strong>Employee:</strong> ${payrollRecord.employee_name}</p>
+        <p><strong>Net Pay:</strong> ₱${Number(payrollRecord.net_pay).toLocaleString('en-PH',{minimumFractionDigits:2})}</p>
+        <p><strong>Period:</strong> ${payrollRecord.period_start} to ${payrollRecord.period_end}</p>
+      `;
+      document.getElementById('requestEditModal').classList.add('show');
+    }
+
+    function closeRequestEditModal() { document.getElementById('requestEditModal').classList.remove('show'); }
+
+    document.getElementById('requestEditForm').addEventListener('submit', async function(e){
+      e.preventDefault();
+      const payrollId = document.getElementById('request_payroll_id').value;
+      const reason = document.getElementById('editReason').value.trim();
+      if (!reason) { alert('Please provide a reason for the edit request'); return; }
+      try {
+        const res = await fetch(`/api/payroll/request-edit/${payrollId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert(data.message || 'Edit request submitted');
+          closeRequestEditModal();
+          loadMyEditRequests();
+        } else {
+          alert('Error: ' + (data.error || 'Unknown'));
+        }
+      } catch (err) {
+        console.error('Error submitting request:', err);
+        alert('Failed to submit edit request');
+      }
+    });
+
+    // Load user's own payroll edit requests and render them in the "My Edit Requests" card
+    async function loadMyEditRequests() {
+      try {
+        const res = await fetch('/api/payroll/edit-requests');
+        if (!res.ok) return;
+        const data = await res.json();
+        renderMyEditRequests(data || []);
+      } catch (err) {
+        console.error('Error loading edit requests:', err);
+      }
+    }
+
+    function renderMyEditRequests(requests) {
+      const container = document.getElementById('myEditRequestsList');
+      if (!container) return;
+      if (!requests || requests.length === 0) {
+        container.innerHTML = '<p style="text-align:center; padding:20px; color:#777;">You have no edit requests.</p>';
+        return;
+      }
+      let html = '<table class="table"><thead><tr><th>Payroll ID</th><th>Employee</th><th>Requested</th><th>Status</th><th>Admin Notes</th></tr></thead><tbody>';
+      requests.forEach(r => {
+        const status = (r.status || 'pending').toUpperCase();
+        const statusClass = status === 'APPROVED' ? 'status-paid' : (status === 'REJECTED' ? 'status-rejected' : 'status-pending');
+        html += `<tr>
+          <td>#${r.payroll_id}</td>
+          <td>${r.payroll ? (r.payroll.employee_name || '-') : '-'}</td>
+          <td>${r.requested_at || '-'}</td>
+          <td><span class="status-badge ${statusClass}">${status}</span></td>
+          <td>${r.admin_notes || '-'}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    /*******************************
+     * Close modals clicking outside
+     *******************************/
+    window.addEventListener('click', function(e){
+      const modals = ['employeeModal','payrollModal','requestEditModal'];
+      modals.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && e.target === el) el.classList.remove('show');
+      });
+    });
+
+    async function canEditPayroll(payrollId) {
+  try {
+    const response = await fetch(`/api/payroll/can-edit/${payrollId}`);
+    const data = await response.json();
+    return data.can_edit === true;
+  } catch (err) {
+    console.error('Error checking edit permission:', err);
+    return false;
+  }
+}
+
+async function editPayroll(payrollId) {
+  const canEdit = await canEditPayroll(payrollId);
+  const userRole = '{{ session.get("role", "") }}';
+
+  if (!canEdit && userRole !== 'admin') {
+    alert('You need admin approval to edit this payroll record.');
+    return;
+  }
+
+  const pr = payrolls.find(p => p.id === payrollId);
+  if (!pr) return alert('Payroll record not found.');
+
+  // Fill modal fields
+  document.getElementById('edit_payroll_id').value = pr.id;
+  document.getElementById('edit_employee_name').value = pr.employee_name;
+  document.getElementById('edit_period_start').value = pr.period_start;
+  document.getElementById('edit_period_end').value = pr.period_end;
+  document.getElementById('edit_base_salary').value = pr.base_salary;
+  document.getElementById('edit_deductions').value = pr.deductions;
+  
+  const net = Number(pr.base_salary) - Number(pr.deductions);
+  document.getElementById('edit_net_pay').value = net.toFixed(2);
+
+  document.getElementById('editPayrollModal').classList.add('show');
+}
+
+  </script>
+</body>
+</html>

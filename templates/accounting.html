@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accounting - NJSOMS ERP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .accounting-dashboard {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .accounting-dashboard {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .accounting-dashboard {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #e02313 0%, #c71c0f 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(224, 35, 19, 0.3);
+    }
+
+    .stat-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .stat-card .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      margin: 5px 0;
+    }
+
+    .stat-card .stat-label {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .btn-secondary {
+      padding: 10px 20px;
+      background-color: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .btn-secondary:hover {
+      background-color: #5a6268;
+    }
+
+    .filter-section {
+      background-color: #f9f9f9;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .filter-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .filter-row input,
+    .filter-row select {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      overflow-y: auto;
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 50px auto;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 500px;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 28px;
+      font-weight: bold;
+      color: #999;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 3px;
+      border: none;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+
+    .btn-edit {
+      background-color: #17a2b8;
+      color: white;
+    }
+
+    .btn-edit:hover {
+      background-color: #138496;
+    }
+
+    .btn-delete {
+      background-color: #dc3545;
+      color: white;
+    }
+
+    .btn-delete:hover {
+      background-color: #c82333;
+    }
+
+    .btn-request-edit {
+      background-color: #ffc107;
+      color: #111;
+    }
+
+    .btn-request-edit:hover {
+      background-color: #e0a800;
+    }
+
+    .status-badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .status-pending {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+
+    .status-approved {
+      background-color: #d4edda;
+      color: #155724;
+    }
+
+    .status-rejected {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .search-results {
+      position: absolute;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      max-height: 200px;
+      overflow-y: auto;
+      width: 100%;
+      z-index: 100;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .search-result-item {
+      padding: 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .search-result-item:hover {
+      background-color: #f9f9f9;
+    }
+
+    .chart-container {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #f9f9f9;
+      border-radius: 8px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>💰 Accounting Module</h1>
+    <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+  </header>
+
+  <main class="main-content">
+    <div class="card">
+      <!-- Dashboard Stats -->
+      <div class="accounting-dashboard">
+        <div class="stat-card">
+          <h3>Total Revenue</h3>
+          <div class="stat-value" id="totalRevenue">₱0.00</div>
+          <div class="stat-label">All time</div>
+        </div>
+        <div class="stat-card">
+          <h3>This Month</h3>
+          <div class="stat-value" id="monthRevenue">₱0.00</div>
+          <div class="stat-label">Current month</div>
+        </div>
+        <div class="stat-card">
+          <h3>Transactions</h3>
+          <div class="stat-value" id="totalTransactions">0</div>
+          <div class="stat-label">Total records</div>
+        </div>
+        <div class="stat-card">
+          <h3>Average</h3>
+          <div class="stat-value" id="avgTransaction">₱0.00</div>
+          <div class="stat-label">Per transaction</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button class="btn-primary" onclick="openAddModal()">➕ Add Transaction</button>
+        <button class="btn-secondary" onclick="exportTransactions()">📥 Export CSV</button>
+        <button class="btn-secondary" onclick="toggleFilters()">🔍 Filters</button>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="filter-section" id="filterSection" style="display: none;">
+        <h3 style="margin-top: 0;">Filter Transactions</h3>
+        <div class="filter-row">
+          <input type="date" id="filterStartDate" placeholder="Start Date">
+          <input type="date" id="filterEndDate" placeholder="End Date">
+          <input type="text" id="filterPurpose" placeholder="Search by purpose...">
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+          <button class="btn-primary" onclick="applyFilters()">Apply Filters</button>
+          <button class="btn-secondary" onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+
+      <!-- Transactions Table -->
+      <h3>📊 Transaction History</h3>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Receipt No</th>
+              <th>Student</th>
+              <th>Purpose</th>
+              <th>Amount</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="transactionsTableBody">
+            <tr>
+              <td colspan="6" class="loading">Loading transactions...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- My Edit Requests Section -->
+      <div class="card" style="margin-top: 20px; background: #f9f9f9; padding: 20px; border-radius: 8px;">
+        <h3>📝 My Edit Requests</h3>
+        <div id="myEditRequestsList">
+          <p style="text-align: center; color: #777; padding: 20px;">Loading...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add/Edit Transaction Modal -->
+  <div id="transactionModal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeModal()">&times;</span>
+      <h2 id="modalTitle">Add Transaction</h2>
+      <form id="transactionForm" onsubmit="saveTransaction(event)">
+        <input type="hidden" id="transactionId">
+        
+        <div class="form-group">
+          <label for="studentSearch">Student *</label>
+          <div style="position: relative;">
+            <input type="text" id="studentSearch" placeholder="Search student by name..." autocomplete="off" required>
+            <input type="hidden" id="studentId" required>
+            <div id="searchResults" class="search-results" style="display: none;"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="amount">Amount (₱) *</label>
+          <input type="number" id="amount" step="0.01" min="0" placeholder="0.00" required>
+        </div>
+
+        <div class="form-group">
+          <label for="purpose">Purpose *</label>
+          <select id="purpose" required>
+            <option value="">Select purpose...</option>
+            <option value="Tuition Fee">Tuition Fee</option>
+            <option value="Miscellaneous Fee">Miscellaneous Fee</option>
+            <option value="Books">Books</option>
+            <option value="Uniform">Uniform</option>
+            <option value="Laboratory Fee">Laboratory Fee</option>
+            <option value="Field Trip">Field Trip</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="receiptNo">Receipt Number</label>
+          <input type="text" id="receiptNo" placeholder="Optional">
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+          <button type="submit" class="btn-primary" style="flex: 1;">Save Transaction</button>
+          <button type="button" class="btn-secondary" style="flex: 1;" onclick="closeModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Request Edit Modal -->
+  <div id="requestEditModal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeRequestEditModal()">&times;</span>
+      <h2>Request Transaction Edit</h2>
+      <form id="requestEditForm" onsubmit="submitEditRequest(event)">
+        <input type="hidden" id="request_txn_id">
+        <div id="transactionSummary" style="background: #f5f5f5; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+          <!-- Populated by JS -->
+        </div>
+        <div class="form-group">
+          <label for="editReason">Reason for Edit Request *</label>
+          <textarea id="editReason" rows="4" required placeholder="Please explain why this transaction needs to be edited..."></textarea>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+          <button type="submit" class="btn-primary" style="flex: 1;">Submit Request</button>
+          <button type="button" class="btn-secondary" style="flex: 1;" onclick="closeRequestEditModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentFilters = {};
+    let selectedStudentId = null;
+    let allTransactions = [];
+    const userRole = '{{ session.get("role", "") }}';
+
+    // ===================== INITIALIZATION =====================
+    window.addEventListener('load', function() {
+      loadSummary();
+      loadTransactions();
+      loadMyEditRequests();
+    });
+
+    // ===================== LOAD SUMMARY DATA =====================
+    function loadSummary() {
+      fetch('/api/reports/summary')
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            const summary = data.summary;
+            document.getElementById('totalRevenue').textContent = '₱' + summary.total_revenue.toLocaleString('en-PH', {minimumFractionDigits: 2});
+            document.getElementById('totalTransactions').textContent = summary.total_transactions.toLocaleString();
+            document.getElementById('avgTransaction').textContent = '₱' + summary.average_transaction.toLocaleString('en-PH', {minimumFractionDigits: 2});
+            
+            // Calculate current month revenue
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            const monthData = summary.monthly_breakdown.find(m => m.month === currentMonth);
+            document.getElementById('monthRevenue').textContent = monthData ? '₱' + monthData.total.toLocaleString('en-PH', {minimumFractionDigits: 2}) : '₱0.00';
+          }
+        })
+        .catch(err => console.error('Error loading summary:', err));
+    }
+
+    // ===================== LOAD TRANSACTIONS =====================
+    async function loadTransactions() {
+      await loadUserEditRequests();
+      let url = '/api/transactions/list';
+      const params = new URLSearchParams(currentFilters);
+      if (params.toString()) {
+        url += '?' + params.toString();
+      }
+
+      fetch(url)
+        .then(response => response.json())
+        .then(data => {
+          const tbody = document.getElementById('transactionsTableBody');
+          tbody.innerHTML = '';
+
+          if (!data.success || data.transactions.length === 0) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="6" class="empty-state">
+                  <div class="empty-state-icon">📭</div>
+                  <div>No transactions found</div>
+                </td>
+              </tr>
+            `;
+            return;
+          }
+
+          allTransactions = data.transactions;
+
+          data.transactions.forEach(txn => {
+            const date = new Date(txn.txn_date);
+            const dateStr = date.toLocaleDateString('en-PH', {
+              year: 'numeric',
+              month: 'short',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+
+            // Check if the user has a request for this transaction
+const req = userEditRequests.find(r => r.transaction_id === txn.id);
+
+let actionButtons = "";
+
+// No request yet → show Request Edit
+if (!req) {
+    actionButtons = `
+        <button class="btn-small btn-request-edit" onclick="openRequestEditModal(${txn.id})">
+            Request Edit
+        </button>
+        <button class="btn-small btn-delete" onclick="deleteTransaction(${txn.id})">Delete</button>
+    `;
+}
+// Pending → disable button
+else if (req.status === "pending") {
+    actionButtons = `
+        <button class="btn-small btn-request-edit" disabled>
+            Edit Request Pending
+        </button>
+    `;
+}
+// Approved → enable real Edit
+else if (req.status === "approved") {
+    actionButtons = `
+        <button class="btn-small btn-edit" onclick="editTransaction(${txn.id})">
+            Edit
+        </button>
+        <button class="btn-small btn-delete" onclick="deleteTransaction(${txn.id})">Delete</button>
+    `;
+}
+// Rejected → allow request again
+else if (req.status === "rejected") {
+    actionButtons = `
+        <button class="btn-small btn-request-edit" onclick="openRequestEditModal(${txn.id})">
+            Request Again
+        </button>
+        <button class="btn-small btn-delete" onclick="deleteTransaction(${txn.id})">Delete</button>
+    `;
+}
+
+
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${dateStr}</td>
+              <td>${txn.receipt_no || '-'}</td>
+              <td>${txn.student_name}</td>
+              <td>${txn.purpose}</td>
+              <td style="font-weight: bold;">₱${parseFloat(txn.amount).toLocaleString('en-PH', {minimumFractionDigits: 2})}</td>
+              <td>${actionButtons}</td>
+            `;
+            tbody.appendChild(row);
+          });
+        })
+        .catch(err => {
+          console.error('Error loading transactions:', err);
+          document.getElementById('transactionsTableBody').innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Error loading transactions</td></tr>';
+        });
+    }
+
+    // ===================== MODAL FUNCTIONS =====================
+   function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'Add Transaction';
+  document.getElementById('transactionForm').reset();
+  document.getElementById('transactionId').value = '';
+  document.getElementById('studentSearch').removeAttribute('readonly');
+  document.getElementById('studentSearch').value = '';
+  selectedStudentId = null;
+  document.getElementById('transactionModal').style.display = 'block';
+}
+
+
+    function closeModal() {
+      document.getElementById('transactionModal').style.display = 'none';
+      document.getElementById('searchResults').style.display = 'none';
+    }
+
+    // ===================== STUDENT SEARCH =====================
+    let searchTimeout;
+    document.getElementById('studentSearch').addEventListener('input', function(e) {
+      clearTimeout(searchTimeout);
+      const query = e.target.value.trim();
+
+      if (query.length < 2) {
+        document.getElementById('searchResults').style.display = 'none';
+        return;
+      }
+
+      searchTimeout = setTimeout(() => {
+        fetch('/api/students/search?q=' + encodeURIComponent(query))
+          .then(response => response.json())
+          .then(data => {
+            if (data.success && data.students.length > 0) {
+              const resultsDiv = document.getElementById('searchResults');
+              resultsDiv.innerHTML = '';
+              
+              data.students.forEach(student => {
+                const item = document.createElement('div');
+                item.className = 'search-result-item';
+                item.innerHTML = `<strong>${student.full_name}</strong><br><small>${student.grade_level} - ${student.section}</small>`;
+                item.onclick = () => selectStudent(student);
+                resultsDiv.appendChild(item);
+              });
+              
+              resultsDiv.style.display = 'block';
+            } else {
+              document.getElementById('searchResults').style.display = 'none';
+            }
+          });
+      }, 300);
+    });
+
+    function selectStudent(student) {
+      document.getElementById('studentSearch').value = student.full_name;
+      document.getElementById('studentId').value = student.id;
+      selectedStudentId = student.id;
+      document.getElementById('searchResults').style.display = 'none';
+    }
+
+    // ===================== SAVE TRANSACTION =====================
+    function saveTransaction(event) {
+      event.preventDefault();
+
+      const txnId = document.getElementById('transactionId').value;
+      const studentId = document.getElementById('studentId').value;
+      const amount = document.getElementById('amount').value;
+      const purpose = document.getElementById('purpose').value;
+      const receiptNo = document.getElementById('receiptNo').value;
+
+      if (!studentId) {
+        alert('Please select a student');
+        return;
+      }
+
+      const data = {
+        student_id: parseInt(studentId),
+        amount: parseFloat(amount),
+        purpose: purpose,
+        receipt_no: receiptNo
+      };
+
+      const url = txnId ? `/api/transactions/update/${txnId}` : '/api/transactions/add';
+      const method = txnId ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method: method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert(data.message);
+          closeModal();
+          loadTransactions();
+          loadSummary();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        alert('Failed to save transaction');
+      });
+    }
+
+    // ===================== EDIT TRANSACTION =====================
+    function editTransaction(id) {
+      // Find transaction in current table
+      fetch('/api/transactions/list')
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            const txn = data.transactions.find(t => t.id === id);
+            if (txn) {
+              document.getElementById('modalTitle').textContent = 'Edit Transaction';
+              document.getElementById('transactionId').value = txn.id;
+              document.getElementById('studentSearch').value = txn.student_name;
+              document.getElementById('studentId').value = txn.student_id;
+              document.getElementById('amount').value = txn.amount;
+              document.getElementById('purpose').value = txn.purpose;
+              document.getElementById('receiptNo').value = txn.receipt_no;
+              selectedStudentId = txn.student_id;
+              document.getElementById('transactionModal').style.display = 'block';
+            }
+          }
+        });
+    }
+
+    // ===================== DELETE TRANSACTION =====================
+    function deleteTransaction(id) {
+      if (!confirm('Are you sure you want to delete this transaction?')) {
+        return;
+      }
+
+      fetch('/api/transactions/delete/' + id, {
+        method: 'DELETE'
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert('Transaction deleted successfully');
+          loadTransactions();
+          loadSummary();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        alert('Failed to delete transaction');
+      });
+    }
+
+    // ===================== FILTERS =====================
+    function toggleFilters() {
+      const filterSection = document.getElementById('filterSection');
+      filterSection.style.display = filterSection.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function applyFilters() {
+      currentFilters = {};
+      
+      const startDate = document.getElementById('filterStartDate').value;
+      const endDate = document.getElementById('filterEndDate').value;
+      const purpose = document.getElementById('filterPurpose').value;
+
+      if (startDate) currentFilters.start_date = startDate;
+      if (endDate) currentFilters.end_date = endDate;
+      if (purpose) currentFilters.purpose = purpose;
+
+      loadTransactions();
+    }
+
+    function clearFilters() {
+      currentFilters = {};
+      document.getElementById('filterStartDate').value = '';
+      document.getElementById('filterEndDate').value = '';
+      document.getElementById('filterPurpose').value = '';
+      loadTransactions();
+    }
+
+    // ===================== EXPORT =====================
+    function exportTransactions() {
+      let url = '/api/reports/export';
+      const params = new URLSearchParams(currentFilters);
+      if (params.toString()) {
+        url += '?' + params.toString();
+      }
+
+      fetch(url)
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Create download link
+            const blob = new Blob([data.csv_data], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'transactions_' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          } else {
+            alert('Error exporting: ' + data.error);
+          }
+        })
+        .catch(err => {
+          console.error('Error:', err);
+          alert('Failed to export transactions');
+        });
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('transactionModal');
+      const requestModal = document.getElementById('requestEditModal');
+      if (event.target === modal) {
+        closeModal();
+      }
+      if (event.target === requestModal) {
+        closeRequestEditModal();
+      }
+    };
+
+    // ===================== REQUEST EDIT FUNCTIONS =====================
+    function openRequestEditModal(txnId) {
+      const txn = allTransactions.find(t => t.id === txnId);
+      if (!txn) {
+        alert('Transaction not found');
+        return;
+      }
+      
+      document.getElementById('request_txn_id').value = txnId;
+      document.getElementById('editReason').value = '';
+      
+      const summary = document.getElementById('transactionSummary');
+      summary.innerHTML = `
+        <h4 style="margin: 0 0 10px 0; color: #e02313;">Transaction Details</h4>
+        <p><strong>ID:</strong> #${txn.id}</p>
+        <p><strong>Student:</strong> ${txn.student_name}</p>
+        <p><strong>Amount:</strong> ₱${parseFloat(txn.amount).toLocaleString('en-PH', {minimumFractionDigits: 2})}</p>
+        <p><strong>Purpose:</strong> ${txn.purpose}</p>
+        <p><strong>Receipt No:</strong> ${txn.receipt_no || '-'}</p>
+      `;
+      
+      document.getElementById('requestEditModal').style.display = 'block';
+    }
+
+    function closeRequestEditModal() {
+      document.getElementById('requestEditModal').style.display = 'none';
+    }
+
+    function submitEditRequest(event) {
+      event.preventDefault();
+      
+      const txnId = document.getElementById('request_txn_id').value;
+      const reason = document.getElementById('editReason').value.trim();
+      
+      if (!reason) {
+        alert('Please provide a reason for the edit request');
+        return;
+      }
+      
+      fetch(`/api/transactions/request-edit/${txnId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert(data.message);
+          closeRequestEditModal();
+          loadMyEditRequests();
+        } else {
+          alert('Error: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(err => {
+        console.error('Error submitting edit request:', err);
+        alert('Failed to submit edit request');
+      });
+    }
+
+    // ===================== LOAD MY EDIT REQUESTS =====================
+    function loadMyEditRequests() {
+      fetch('/api/transactions/edit-requests')
+        .then(response => response.json())
+        .then(data => {
+          renderMyEditRequests(data || []);
+        })
+        .catch(err => {
+          console.error('Error loading edit requests:', err);
+        });
+    }
+
+    function renderMyEditRequests(requests) {
+      const container = document.getElementById('myEditRequestsList');
+      if (!container) return;
+      
+      if (!requests || requests.length === 0) {
+        container.innerHTML = '<p style="text-align: center; padding: 20px; color: #777;">You have no edit requests.</p>';
+        return;
+      }
+      
+      let html = `
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Transaction</th>
+              <th>Student</th>
+              <th>Requested</th>
+              <th>Status</th>
+              <th>Admin Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      
+      requests.forEach(r => {
+        const status = (r.status || 'pending').toUpperCase();
+        const statusClass = status === 'APPROVED' ? 'status-approved' : (status === 'REJECTED' ? 'status-rejected' : 'status-pending');
+        html += `
+          <tr>
+            <td>#${r.transaction_id}</td>
+            <td>${r.transaction ? r.transaction.student_name : '-'}</td>
+            <td>${r.requested_at || '-'}</td>
+            <td><span class="status-badge ${statusClass}">${status}</span></td>
+            <td>${r.admin_notes || '-'}</td>
+          </tr>
+        `;
+      });
+      
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function editTransaction(id) {
+  const txn = allTransactions.find(t => t.id === id);
+
+  if (!txn) {
+    alert('Transaction not found');
+    return;
+  }
+
+  // OPEN MODAL IN EDIT MODE
+  document.getElementById('modalTitle').textContent = 'Edit Transaction';
+
+  // Fill hidden ID
+  document.getElementById('transactionId').value = txn.id;
+
+  // Fill student fields
+  document.getElementById('studentSearch').value = txn.student_name;
+  document.getElementById('studentId').value = txn.student_id;
+  selectedStudentId = txn.student_id;
+
+  // Fill transaction fields
+  document.getElementById('amount').value = txn.amount;
+  document.getElementById('purpose').value = txn.purpose;
+  document.getElementById('receiptNo').value = txn.receipt_no || '';
+
+  // Show modal
+  document.getElementById('transactionModal').style.display = 'block';
+
+  // Prevent student editing unless necessary
+  document.getElementById('studentSearch').setAttribute('readonly', true);
+}
+let userEditRequests = [];
+
+async function loadUserEditRequests() {
+    const res = await fetch('/api/transaction-edit/user-requests');
+    const data = await res.json();
+    userEditRequests = data;
+}
+async function getTransactionRequestStatus(txnId) {
+    try {
+        const res = await fetch(`/api/transaction-edit/user-status/${txnId}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data;  // { status: "pending" | "approved" | "rejected" }
+    } catch (err) {
+        console.error('Error checking request status:', err);
+        return null;
+    }
+}
+
+  </script>
+</body>
+</html>

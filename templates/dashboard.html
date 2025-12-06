@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin Dashboard - NJSOMS ERP</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f6fa; }
+  .header { background: linear-gradient(135deg,#c71c0f 0%,#8a1409 100%); color:#fff; padding:20px 40px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 10px rgba(0,0,0,0.2); }
+  .header h1 { font-size:24px; font-weight:600; }
+  .btn-logout { background: rgba(255,255,255,0.2); color:white; padding:10px 20px; border-radius:5px; text-decoration:none; transition:all .3s; border:1px solid rgba(255,255,255,0.3); }
+  .btn-logout:hover { background: rgba(255,255,255,0.3); }
+  .main-content { padding:30px 40px; max-width:1400px; margin:0 auto; }
+  .tabs { display:flex; gap:5px; margin-bottom:0; background:white; padding:0; border-radius:10px 10px 0 0; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  .tab-btn { padding:15px 30px; background:transparent; border:none; cursor:pointer; font-size:15px; font-weight:500; color:#666; border-bottom:3px solid transparent; transition:all .3s; border-radius:10px 10px 0 0; }
+  .tab-btn:hover { color:#c71c0f; background: rgba(199,28,15,0.05); }
+  .tab-btn.active { color:#c71c0f; border-bottom-color:#c71c0f; background:white; }
+  .tab-content { display:none; background:white; padding:30px; border-radius:0 0 10px 10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  .tab-content.active { display:block; }
+  .cards-container { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; margin-bottom:30px; }
+  .card { background:white; border-radius:10px; padding:25px; box-shadow:0 2px 8px rgba(0,0,0,0.1); border-left:4px solid #c71c0f; }
+  .summary-card h3 { color:#c71c0f; font-size:16px; margin-bottom:15px; font-weight:600; }
+  .summary-card p { color:#666; margin:10px 0; font-size:14px; }
+  .summary-card p strong { color:#333; font-weight:600; }
+  .attendance-list { max-height:400px; overflow-y:auto; margin-top:15px; }
+  .attendance-item { padding:12px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; }
+  .attendance-item:last-child { border-bottom:none; }
+  .employee-name { font-weight:600; color:#333; }
+  .time-badge { font-size:.85em; color:#666; background:#f0f0f0; padding:5px 10px; border-radius:4px; }
+  .type-badge { display:inline-block; padding:3px 8px; border-radius:3px; font-size:11px; font-weight:bold; text-transform:uppercase; margin-left:8px; }
+  .type-badge.student { background-color:#28a745; color:white; }
+  .type-badge.employee { background-color:#007bff; color:white; }
+  .section-divider { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; }
+  @media (max-width:768px) { .section-divider { grid-template-columns:1fr; } }
+  .empty-state { text-align:center; color:#999; padding:30px; font-style:italic; }
+  .chart-container { background:white; border-radius:10px; padding:25px; box-shadow:0 2px 8px rgba(0,0,0,0.1); margin-bottom:20px; }
+  .chart-container h3 { color:#c71c0f; margin-bottom:20px; font-size:18px; }
+  .analytics-tabs { display:flex; gap:10px; margin-bottom:20px; border-bottom:2px solid #eee; }
+  .analytics-tab-btn { padding:10px 20px; background:transparent; border:none; cursor:pointer; font-size:14px; font-weight:500; color:#666; border-bottom:2px solid transparent; margin-bottom:-2px; }
+  .analytics-tab-btn:hover { color:#c71c0f; }
+  .analytics-tab-btn.active { color:#c71c0f; border-bottom-color:#c71c0f; }
+  .analytics-content { display:none; }
+  .analytics-content.active { display:block; }
+  .bar-chart { display:flex; align-items:flex-end; justify-content:space-around; height:250px; gap:15px; padding:20px 10px; }
+  .bar { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+  .bar-fill { width:100%; background:linear-gradient(to top,#c71c0f,#ff3a2a); border-radius:5px 5px 0 0; transition:all .3s; position:relative; min-height:10px; }
+  .bar-fill:hover { opacity:0.8; transform:translateY(-2px); }
+  .bar-label { margin-top:10px; font-size:13px; color:#666; font-weight:600; }
+  .bar-value { position:absolute; top:-30px; left:50%; transform:translateX(-50%); font-size:12px; font-weight:600; color:#c71c0f; white-space:nowrap; }
+  .user-table-container { overflow-x:auto; margin-top:20px; }
+  .user-table { width:100%; border-collapse:collapse; }
+  .user-table th, .user-table td { padding:15px; text-align:left; border-bottom:1px solid #eee; }
+  .user-table th { background:#f7f9fa; color:#666; font-weight:600; font-size:14px; }
+  .user-table td { color:#333; }
+  .user-table tr:hover { background:#fafafa; }
+  .btn { padding:8px 16px; border:none; border-radius:5px; cursor:pointer; font-size:14px; transition:all .3s; margin-right:5px; font-weight:500; }
+  .btn-primary { background:#c71c0f; color:white; }
+  .btn-primary:hover { background:#a01509; transform:translateY(-1px); box-shadow:0 2px 8px rgba(199,28,15,0.3); }
+  .btn-success { background:#2ecc71; color:white; }
+  .btn-success:hover { background:#27ae60; transform:translateY(-1px); }
+  .btn-danger { background:#e74c3c; color:white; }
+  .btn-danger:hover { background:#c0392b; transform:translateY(-1px); }
+  .btn-secondary { background:#95a5a6; color:white; }
+  .btn-secondary:hover { background:#7f8c8d; }
+  .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); animation:fadeIn .3s; }
+  .modal.show { display:flex; align-items:center; justify-content:center; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .modal-content { background:white; border-radius:10px; padding:30px; width:90%; max-width:500px; box-shadow:0 10px 40px rgba(0,0,0,0.3); animation:slideUp .3s; }
+  @keyframes slideUp { from { transform:translateY(50px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .modal-header { margin-bottom:25px; border-bottom:2px solid #c71c0f; padding-bottom:15px; }
+  .modal-header h2 { color:#c71c0f; font-size:22px; }
+  .form-group { margin-bottom:20px; }
+  .form-group label { display:block; margin-bottom:8px; color:#333; font-weight:600; font-size:14px; }
+  .form-group label.required::after { content:" *"; color:#c71c0f; }
+  .form-group input, .form-group select, .form-group textarea { width:100%; padding:12px; border:2px solid #e1e8ed; border-radius:5px; font-size:14px; transition:all .3s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline:none; border-color:#c71c0f; box-shadow:0 0 0 3px rgba(199,28,15,0.1); }
+  .modal-footer { display:flex; justify-content:flex-end; gap:10px; margin-top:30px; padding-top:20px; border-top:1px solid #eee; }
+  .badge { display:inline-block; padding:5px 12px; border-radius:12px; font-size:12px; font-weight:600; }
+  .badge-admin { background:#fee; color:#c71c0f; }
+  .badge-attendance { background:#e3f2fd; color:#1565c0; }
+  .badge-accounting { background:#fff3e0; color:#e65100; }
+  .badge-payroll { background:#f3e5f5; color:#6a1b9a; }
+  .badge-registrar { background:#fce4ec; color:#c2185b; }
+  .badge-teacher { background:#e8f5e9; color:#2e7d32; }
+  .alert { padding:15px 20px; border-radius:5px; margin-bottom:20px; animation:slideDown .3s; font-weight:500; }
+  @keyframes slideDown { from { transform:translateY(-20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .alert-success { background:#d4edda; color:#155724; border-left:4px solid #28a745; }
+  .alert-error { background:#f8d7da; color:#721c24; border-left:4px solid #dc3545; }
+  .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; }
+  .section-header h3 { color:#c71c0f; font-size:20px; margin:0; }
+  .ip-note { font-size:12px; color:#666; margin-top:5px; font-style:italic; }
+  /* small adjustments for textarea read-only appearance */
+  textarea[readonly] { background:#f5f5f5; }
+</style>
+</head>
+<body>
+  <header class="header">
+    <h1>Admin Dashboard - NJSOMS ERP</h1>
+    <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+  </header>
+
+  <main class="main-content">
+    <div id="chart-data"
+         data-attendance-daily="{{ attendance_daily }}"
+         data-transactions-daily="{{ transactions_daily }}"
+         data-attendance-weekly="{{ attendance_weekly }}"
+         data-transactions-weekly="{{ transactions_weekly }}"
+         data-attendance-monthly="{{ attendance_monthly }}"
+         data-transactions-monthly="{{ transactions_monthly }}"
+         style="display:none;"></div>
+
+    <div id="alertContainer"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab(event,'overview')">Overview</button>
+      <button class="tab-btn" onclick="openTab(event,'analytics')">Analytics</button>
+      <button class="tab-btn" onclick="openTab(event,'users')">User Management</button>
+      <button class="tab-btn" onclick="openTab(event,'editRequests')">Edit Requests</button>
+      <button class="tab-btn" onclick="openTab(event,'audit')">Audit Trail</button>
+    </div>
+
+    <!-- Overview -->
+    <div id="overview" class="tab-content active">
+      <div class="cards-container">
+        <div class="card summary-card">
+          <h3>Attendance Today</h3>
+          <p><strong>Checked In:</strong> <span id="totalCheckedIn">{{ checked_in_today }}</span></p>
+          <p><strong>Checked Out:</strong> <span id="totalCheckedOut">{{ checked_out_today }}</span></p>
+        </div>
+        <div class="card summary-card">
+          <h3>Employees</h3>
+          <p><strong>Total Employees:</strong> {{ total_employees }}</p>
+          <p><strong>Checked In Today:</strong> <span id="employeesCheckedIn">0</span></p>
+        </div>
+        <div class="card summary-card">
+          <h3>Students</h3>
+          <p><strong>Total Students:</strong> {{ total_students or 0 }}</p>
+          <p><strong>Checked In Today:</strong> <span id="studentsCheckedIn">0</span></p>
+        </div>
+        <div class="card summary-card">
+          <h3>Transactions</h3>
+          <p><strong>Total Transactions:</strong> {{ total_transactions or 0 }}</p>
+          <p><strong>Total Amount:</strong> ₱{{ "{:,.2f}".format(total_amount_collected or 0) }}</p>
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <div class="card">
+          <h3>Students Checked In Today (<span id="studentsCheckedInCount">0</span>)</h3>
+          <div class="attendance-list" id="studentsCheckedInList"><p class="empty-state">Loading...</p></div>
+        </div>
+        <div class="card">
+          <h3>Employees Checked In Today (<span id="employeesCheckedInCount">0</span>)</h3>
+          <div class="attendance-list" id="employeesCheckedInList"><p class="empty-state">Loading...</p></div>
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <div class="card">
+          <h3>Students Checked Out Today (<span id="studentsCheckedOutCount">0</span>)</h3>
+          <div class="attendance-list" id="studentsCheckedOutList"><p class="empty-state">Loading...</p></div>
+        </div>
+        <div class="card">
+          <h3>Employees Checked Out Today (<span id="employeesCheckedOutCount">0</span>)</h3>
+          <div class="attendance-list" id="employeesCheckedOutList"><p class="empty-state">Loading...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics -->
+    <div id="analytics" class="tab-content">
+      <div class="analytics-tabs">
+        <button class="analytics-tab-btn active" onclick="openAnalyticsTab(event,'daily')">Daily</button>
+        <button class="analytics-tab-btn" onclick="openAnalyticsTab(event,'weekly')">Weekly</button>
+        <button class="analytics-tab-btn" onclick="openAnalyticsTab(event,'monthly')">Monthly</button>
+      </div>
+
+      <div id="daily" class="analytics-content active">
+        <div class="chart-container">
+          <h3>Daily Attendance (Last 7 Days)</h3>
+          <div class="bar-chart" id="dailyAttendanceChart"></div>
+        </div>
+        <div class="chart-container">
+          <h3>Daily Transactions (Last 7 Days)</h3>
+          <div class="bar-chart" id="dailyTransactionsChart"></div>
+        </div>
+      </div>
+
+      <div id="weekly" class="analytics-content">
+        <div class="chart-container">
+          <h3>Weekly Attendance</h3>
+          <div class="bar-chart" id="weeklyAttendanceChart"></div>
+        </div>
+        <div class="chart-container">
+          <h3>Weekly Transactions</h3>
+          <div class="bar-chart" id="weeklyTransactionsChart"></div>
+        </div>
+      </div>
+
+      <div id="monthly" class="analytics-content">
+        <div class="chart-container">
+          <h3>Monthly Attendance (Last 6 Months)</h3>
+          <div class="bar-chart" id="monthlyAttendanceChart"></div>
+        </div>
+        <div class="chart-container">
+          <h3>Monthly Transactions (Last 6 Months)</h3>
+          <div class="bar-chart" id="monthlyTransactionsChart"></div>
+        </div>
+
+        <div class="cards-container">
+          <div class="card summary-card">
+            <h3>Payroll Summary</h3>
+            <p><strong>Total Payroll Records:</strong> {{ payroll_data.count }}</p>
+            <p><strong>Total Payroll Amount:</strong> ₱{{ "{:,.2f}".format(payroll_data.total) }}</p>
+          </div>
+
+          <div class="card summary-card">
+            <h3>System Statistics</h3>
+            <p><strong>Active Modules:</strong> 5</p>
+            <p><strong>Total Users:</strong> {{ users|length }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="users" class="tab-content">
+      <div class="section-header">
+        <h3>User Management</h3>
+        <button class="btn btn-primary" onclick="openAddUserModal()">+ Add New User</button>
+      </div>
+
+      <div class="user-table-container">
+        <table class="user-table" id="userTable">
+          <thead>
+            <tr>
+              <th>ID</th><th>Username</th><th>Role</th><th>Email Address</th><th>Allowed IP Address</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody"><tr><td colspan="6" style="text-align:center;color:#999;">Loading...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3>Recent Password Changes</h3>
+        <div class="attendance-list" id="passwordNotificationsList"><p class="empty-state">Loading...</p></div>
+      </div>
+    </div>
+
+    <!-- Edit Requests -->
+    <div id="editRequests" class="tab-content">
+      <div class="section-header"><h3>Transaction Edit Requests</h3></div>
+
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Transaction ID</th><th>Requested By</th><th>Reason</th><th>Requested At</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="editRequestsTableBody"><tr><td colspan="7" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+
+      <div class="section-header" style="margin-top:40px;"><h3>Payroll Edit Requests</h3></div>
+
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Payroll ID</th><th>Employee</th><th>Requested By</th><th>Reason</th><th>Requested At</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="payrollEditRequestsTableBody"><tr><td colspan="8" style="text-align:center;">Loading...</td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- Audit -->
+    <div id="audit" class="tab-content">
+      <div class="section-header">
+        <h3>Audit Trail - System Access Logs</h3>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-secondary" onclick="refreshAuditTrail()">🔄 Refresh</button>
+          <button class="btn btn-primary" onclick="exportAuditTrail()">📥 Export CSV</button>
+        </div>
+      </div>
+
+      <div class="cards-container" style="margin-bottom:20px;">
+        <div class="card summary-card"><h3>Total Logs</h3><p><strong id="totalLogs">0</strong></p></div>
+        <div class="card summary-card"><h3>Unique Users</h3><p><strong id="uniqueUsers">0</strong></p></div>
+        <div class="card summary-card"><h3>Logins Today</h3><p><strong id="loginsToday">0</strong></p></div>
+        <div class="card summary-card"><h3>Module Access</h3><p><strong id="moduleAccess">0</strong></p></div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <h3>🔎 Filter Logs</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:15px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Module</label>
+            <select id="filterModule" onchange="loadAuditTrail()">
+              <option value="">All Modules</option>
+              <option value="Authentication">Authentication</option>
+              <option value="Admin">Admin</option>
+              <option value="Attendance">Attendance</option>
+              <option value="Accounting">Accounting</option>
+              <option value="Payroll">Payroll</option>
+              <option value="Registrar">Registrar</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Action</label>
+            <select id="filterAction" onchange="loadAuditTrail()">
+              <option value="">All Actions</option>
+              <option value="Login">Login</option>
+              <option value="Logout">Logout</option>
+              <option value="Access">Access</option>
+              <option value="Create">Create</option>
+              <option value="Update">Update</option>
+              <option value="Delete">Delete</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Username</label>
+            <input type="text" id="filterUsername" placeholder="Search username..." onkeyup="debounceAuditSearch()">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Show Records</label>
+            <select id="filterLimit" onchange="loadAuditTrail()">
+              <option value="50">50 records</option>
+              <option value="100" selected>100 records</option>
+              <option value="200">200 records</option>
+              <option value="500">500 records</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="user-table-container">
+        <table class="user-table">
+          <thead>
+            <tr><th>ID</th><th>Timestamp</th><th>Username</th><th>IP Address</th><th>Module</th><th>Action</th><th>Details</th></tr>
+          </thead>
+          <tbody id="auditTableBody"><tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">Loading audit trail...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modals -->
+  <div id="addUserModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>Add New User</h2></div>
+      <form id="addUserForm">
+        <div class="form-group"><label for="add_username" class="required">Username</label><input type="text" id="add_username" required></div>
+        <div class="form-group"><label for="add_email">Email Address (optional)</label><input type="email" id="add_email" placeholder="user@example.com"><div class="ip-note">Required for password reset functionality</div></div>
+        <div class="form-group"><label for="add_password" class="required">Password</label><input type="password" id="add_password" required></div>
+        <div class="form-group"><label for="add_role" class="required">Role</label>
+          <select id="add_role" required>
+            <option value="">Select a role</option>
+            {% for role in roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label for="add_ip" class="required">IP Address</label><input type="text" id="add_ip" placeholder="e.g., 192.168.1.100" required><div class="ip-note">This IP will be added to the allowed IPs for the selected role</div></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddUserModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="editUserModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>Edit User</h2></div>
+      <form id="editUserForm">
+        <input type="hidden" id="edit_user_id">
+        <input type="hidden" id="edit_old_ip">
+        <input type="hidden" id="edit_old_role">
+        <div class="form-group"><label for="edit_username" class="required">Username</label><input type="text" id="edit_username" required readonly style="background:#f5f5f5;"></div>
+        <div class="form-group"><label for="edit_email">Email Address</label><input type="email" id="edit_email"></div>
+        <div class="form-group"><label for="edit_password">New Password (leave blank to keep current)</label><input type="password" id="edit_password"></div>
+        <div class="form-group"><label for="edit_role" class="required">Role</label>
+          <select id="edit_role" required>{% for role in roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}</select>
+        </div>
+        <div class="form-group"><label for="edit_ip" class="required">IP Address</label><input type="text" id="edit_ip" required><div class="ip-note">Changing IP will update the role_ips configuration</div></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeEditUserModal()">Cancel</button>
+          <button type="submit" class="btn btn-success">Update User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modulesModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>Manage Module Access</h2></div>
+      <div id="modulesModalBody"><p>Loading...</p></div>
+      <input type="hidden" id="modules_user_id">
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModulesModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveUserModules()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editRequestModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>Review Edit Request</h2></div>
+      <input type="hidden" id="modal_request_id">
+      <div class="form-group"><label>Transaction ID</label><input id="modal_transaction_id" readonly></div>
+      <div class="form-group"><label>Request Reason</label><textarea id="modal_reason" readonly style="width:100%; height:80px; padding:10px;"></textarea></div>
+      <div class="form-group"><label>Admin Notes</label><textarea id="modal_admin_notes" style="width:100%; height:80px; padding:10px;"></textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeEditRequestModal()">Close</button>
+        <button class="btn btn-danger" onclick="rejectRequest()">Reject</button>
+        <button class="btn btn-success" onclick="approveRequest()">Approve</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="payrollEditRequestModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>Review Payroll Edit Request</h2></div>
+      <input type="hidden" id="payroll_modal_request_id">
+      <div class="form-group"><label>Payroll ID</label><input id="payroll_modal_payroll_id" readonly></div>
+      <div class="form-group"><label>Employee</label><input id="payroll_modal_employee" readonly></div>
+      <div class="form-group"><label>Request Reason</label><textarea id="payroll_modal_reason" readonly style="width:100%; height:80px; padding:10px;"></textarea></div>
+      <div class="form-group"><label>Admin Notes</label><textarea id="payroll_modal_admin_notes" style="width:100%; height:80px; padding:10px;"></textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closePayrollEditRequestModal()">Close</button>
+        <button class="btn btn-danger" onclick="rejectPayrollRequest()">Reject</button>
+        <button class="btn btn-success" onclick="approvePayrollRequest()">Approve</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------------------
+  // Data parsing & charts
+  // ---------------------
+  const chartDataEl = document.getElementById('chart-data');
+  let attendanceDaily = [], transactionsDaily = [], attendanceWeekly = [], transactionsWeekly = [], attendanceMonthly = [], transactionsMonthly = [];
+
+  try {
+    if (chartDataEl) {
+      const attendanceDailyData = chartDataEl.dataset.attendanceDaily;
+      const transactionsDailyData = chartDataEl.dataset.transactionsDaily;
+      const attendanceWeeklyData = chartDataEl.dataset.attendanceWeekly;
+      const transactionsWeeklyData = chartDataEl.dataset.transactionsWeekly;
+      const attendanceMonthlyData = chartDataEl.dataset.attendanceMonthly;
+      const transactionsMonthlyData = chartDataEl.dataset.transactionsMonthly;
+
+      attendanceDaily     = attendanceDailyData ? JSON.parse(attendanceDailyData) : [];
+      transactionsDaily   = transactionsDailyData ? JSON.parse(transactionsDailyData) : [];
+      attendanceWeekly    = attendanceWeeklyData ? JSON.parse(attendanceWeeklyData) : [];
+      transactionsWeekly  = transactionsWeeklyData ? JSON.parse(transactionsWeeklyData) : [];
+      attendanceMonthly   = attendanceMonthlyData ? JSON.parse(attendanceMonthlyData) : [];
+      transactionsMonthly = transactionsMonthlyData ? JSON.parse(transactionsMonthlyData) : [];
+
+      console.log("Parsed chart data", {attendanceDaily,transactionsDaily,attendanceWeekly,transactionsWeekly,attendanceMonthly,transactionsMonthly});
+    }
+  } catch (err) {
+    console.error("Error parsing chart data:", err);
+  }
+
+  function renderBarChart(containerId, data, valueKey, labelKey) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = "";
+    if (!data || data.length === 0) {
+      container.innerHTML = "<p class='empty-state'>No data available</p>";
+      return;
+    }
+    const maxValue = Math.max(...data.map(item => item[valueKey]), 1);
+    data.forEach(item => {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const barFill = document.createElement('div');
+      barFill.className = 'bar-fill';
+      const height = (item[valueKey] / maxValue) * 200;
+      barFill.style.height = height + 'px';
+      const barValue = document.createElement('div');
+      barValue.className = 'bar-value';
+      barValue.textContent = item[valueKey];
+      barFill.appendChild(barValue);
+      const label = document.createElement('div');
+      label.className = 'bar-label';
+      label.textContent = item[labelKey];
+      bar.appendChild(barFill);
+      bar.appendChild(label);
+      container.appendChild(bar);
+    });
+  }
+
+  function renderAllCharts() {
+    renderBarChart("dailyAttendanceChart", attendanceDaily, "count", "date");
+    renderBarChart("dailyTransactionsChart", transactionsDaily, "amount", "date");
+    renderBarChart("weeklyAttendanceChart", attendanceWeekly, "count", "week");
+    renderBarChart("weeklyTransactionsChart", transactionsWeekly, "amount", "week");
+    renderBarChart("monthlyAttendanceChart", attendanceMonthly, "count", "month");
+    renderBarChart("monthlyTransactionsChart", transactionsMonthly, "amount", "month");
+  }
+
+  setTimeout(renderAllCharts, 200);
+
+  // ---------------------
+  // Tabs
+  // ---------------------
+  function openTab(event, tabName) {
+    const tabs = document.querySelectorAll('.tab-content');
+    const btns = document.querySelectorAll('.tab-btn');
+    tabs.forEach(tab => tab.classList.remove('active'));
+    btns.forEach(btn => btn.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    event.currentTarget.classList.add('active');
+
+    if (tabName === 'editRequests') {
+      loadEditRequests();
+    }
+  }
+
+  function openAnalyticsTab(event, period) {
+    const tabs = document.querySelectorAll('.analytics-content');
+    const btns = document.querySelectorAll('.analytics-tab-btn');
+    tabs.forEach(tab => tab.classList.remove('active'));
+    btns.forEach(btn => btn.classList.remove('active'));
+    document.getElementById(period).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  // ---------------------
+  // Alerts
+  // ---------------------
+  function showAlert(message, type = 'success') {
+    const alertContainer = document.getElementById('alertContainer');
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type === 'error' ? 'error' : 'success'}`;
+    alert.textContent = message;
+    alertContainer.appendChild(alert);
+    setTimeout(() => alert.remove(), 5000);
+  }
+
+  // ---------------------
+  // Add/Edit Users
+  // ---------------------
+  function openAddUserModal() { document.getElementById('addUserModal').classList.add('show'); }
+  function closeAddUserModal() { document.getElementById('addUserModal').classList.remove('show'); document.getElementById('addUserForm').reset(); }
+  function openEditUserModal(user) {
+    console.log("Opening edit modal for:", user);
+    document.getElementById('edit_user_id').value = user.id;
+    document.getElementById('edit_username').value = user.username;
+    document.getElementById('edit_role').value = user.role_id || '';
+    document.getElementById('edit_ip').value = user.ip_allowed || '';
+    document.getElementById('edit_email').value = user.email || '';
+    document.getElementById('edit_old_ip').value = user.ip_allowed || '';
+    document.getElementById('edit_old_role').value = user.role_name || '';
+    document.getElementById('editUserModal').classList.add('show');
+  }
+  function closeEditUserModal() { document.getElementById('editUserModal').classList.remove('show'); document.getElementById('editUserForm').reset(); }
+
+  async function loadUsers() {
+    try {
+      const response = await fetch('/api/users', { method:'GET', headers:{ 'Content-Type':'application/json' }, credentials:'same-origin' });
+      if (!response.ok) {
+        const txt = await response.text();
+        throw new Error(`Failed to load users: ${response.status} ${txt}`);
+      }
+      const users = await response.json();
+      const tbody = document.getElementById('userTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      if (!users || users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999;">No users found</td></tr>';
+        return;
+      }
+      users.forEach(user => {
+        const tr = document.createElement('tr');
+        const moduleCount = user.module_count || 0;
+        const moduleBadge = moduleCount > 0 ? `<span class="badge badge-admin" style="margin-left:5px;">${moduleCount} extra</span>` : '';
+        tr.innerHTML = `
+          <td>${user.id}</td>
+          <td>${user.username}</td>
+          <td><span class="badge badge-admin">${user.role_name || user.role}</span>${moduleBadge}</td>
+          <td>${user.email || 'Not set'}</td>
+          <td>${user.ip_allowed || 'Not set'}</td>
+          <td></td>
+        `;
+        // actions
+        const actionsCell = tr.querySelector('td:last-child');
+        const modulesBtn = document.createElement('button');
+        modulesBtn.className = 'btn btn-primary';
+        modulesBtn.textContent = 'Modules';
+        modulesBtn.onclick = () => openModulesModal(user.id, user.username);
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-success';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => openEditUserModal(user);
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-danger';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => deleteUser(user.id, user.username);
+        actionsCell.appendChild(modulesBtn);
+        actionsCell.appendChild(editBtn);
+        actionsCell.appendChild(delBtn);
+        tbody.appendChild(tr);
+      });
+    } catch (err) {
+      console.error('Error loading users:', err);
+      showAlert('Error loading users: ' + err.message, 'error');
+    }
+  }
+
+  document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('add_username').value.trim();
+    const password = document.getElementById('add_password').value;
+    const role_id = document.getElementById('add_role').value;
+    const ip_allowed = document.getElementById('add_ip').value.trim();
+    const email = document.getElementById('add_email').value.trim();
+    if (!username || !password || !role_id || !ip_allowed) { showAlert('Please fill in all required fields', 'error'); return; }
+    const ipPattern = /^(\d{1,3}\.){3}\d{1,3}$/;
+    if (!ipPattern.test(ip_allowed)) { showAlert('Invalid IP address format. Use format: xxx.xxx.xxx.xxx', 'error'); return; }
+    const userData = { username, password, role_id: parseInt(role_id), ip_allowed, email: email || null };
+    try {
+      const response = await fetch('/api/users', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(userData) });
+      const data = await response.json();
+      if (response.ok) {
+        showAlert('User created successfully!', 'success');
+        closeAddUserModal();
+        loadUsers();
+      } else {
+        showAlert(data.error || 'Failed to create user', 'error');
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+      showAlert('Error creating user: ' + err.message, 'error');
+    }
+  });
+
+  document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const userId = document.getElementById('edit_user_id').value;
+    const username = document.getElementById('edit_username').value.trim();
+    const role_id = document.getElementById('edit_role').value;
+    const ip_allowed = document.getElementById('edit_ip').value.trim();
+    const password = document.getElementById('edit_password').value;
+    const email = document.getElementById('edit_email').value.trim();
+    if (!username || !role_id || !ip_allowed) { showAlert('Please fill in all required fields', 'error'); return; }
+    const ipPattern = /^(\d{1,3}\.){3}\d{1,3}$/;
+    if (!ipPattern.test(ip_allowed)) { showAlert('Invalid IP address format. Use format: xxx.xxx.xxx.xxx', 'error'); return; }
+    const userData = { username, role_id: parseInt(role_id), ip_allowed, email: email || null };
+    if (password) userData.password = password;
+    try {
+      const response = await fetch(`/api/users/${userId}`, { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(userData) });
+      const data = await response.json();
+      if (response.ok) {
+        showAlert('User updated successfully!', 'success');
+        closeEditUserModal();
+        loadUsers();
+      } else {
+        showAlert(data.error || 'Failed to update user', 'error');
+      }
+    } catch (err) {
+      console.error("Update error:", err);
+      showAlert('Error updating user: ' + err.message, 'error');
+    }
+  });
+
+  async function deleteUser(userId, username) {
+    if (!confirm(`Are you sure you want to delete user "${username}"?`)) return;
+    try {
+      const response = await fetch(`/api/users/${userId}`, { method:'DELETE' });
+      const data = await response.json();
+      if (response.ok) {
+        showAlert(data.message || 'User deleted successfully!', 'success');
+        loadUsers();
+      } else {
+        showAlert(data.error || 'Failed to delete user', 'error');
+      }
+    } catch (err) {
+      console.error("Delete error:", err);
+      showAlert('Error deleting user: ' + err.message, 'error');
+    }
+  }
+
+  // ---------------------
+  // Modules modal
+  // ---------------------
+  async function openModulesModal(userId, username) {
+    document.getElementById('modules_user_id').value = userId;
+    document.getElementById('modulesModal').classList.add('show');
+    const modalHeader = document.querySelector('#modulesModal .modal-header h2');
+    modalHeader.textContent = `Manage Module Access - ${username}`;
+    const body = document.getElementById('modulesModalBody');
+    body.innerHTML = '<p style="text-align:center;padding:20px;">Loading modules...</p>';
+    try {
+      const response = await fetch(`/api/users/${userId}/modules`);
+      if (!response.ok) throw new Error('Failed to load modules');
+      const data = await response.json();
+      let html = '<p style="margin-bottom:15px; color:#666;">Select additional modules this user can access (beyond their primary role):</p>';
+      html += '<div style="display:grid; gap:10px;">';
+      data.modules.forEach(module => {
+        const checked = module.assigned ? 'checked' : '';
+        html += `
+          <label style="display:flex; align-items:center; padding:10px; background:#f9f9f9; border-radius:5px; cursor:pointer;">
+            <input type="checkbox" id="module_${module.id}" value="${module.id}" ${checked} style="width:18px; height:18px; margin-right:12px;">
+            <div>
+              <strong>${module.display_name}</strong>
+              <span style="display:block; font-size:12px; color:#888;">${module.name}</span>
+            </div>
+          </label>
+        `;
+      });
+      html += '</div>';
+      body.innerHTML = html;
+    } catch (err) {
+      console.error('Error loading modules:', err);
+      body.innerHTML = '<p style="color:red; text-align:center;">Error loading modules</p>';
+    }
+  }
+
+  function closeModulesModal() { document.getElementById('modulesModal').classList.remove('show'); }
+
+  async function saveUserModules() {
+    const userId = document.getElementById('modules_user_id').value;
+    const checked = document.querySelectorAll('#modulesModalBody input[type="checkbox"]:checked');
+    const moduleIds = Array.from(checked).map(cb => parseInt(cb.value));
+    try {
+      const response = await fetch(`/api/users/${userId}/modules`, { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ module_ids: moduleIds }) });
+      const data = await response.json();
+      if (response.ok) {
+        showAlert('Module access updated successfully!', 'success');
+        closeModulesModal();
+        loadUsers();
+      } else {
+        showAlert(data.error || 'Failed to update modules', 'error');
+      }
+    } catch (err) {
+      console.error('Error saving modules:', err);
+      showAlert('Error saving modules: ' + err.message, 'error');
+    }
+  }
+
+  // ---------------------
+  // Attendance lists
+  // ---------------------
+  function isStudent(department) {
+    if (!department) return false;
+    const dept = department.toLowerCase().trim();
+    const studentKeywords = ['student','grade','year','class','section','elementary','high school','senior','junior','freshman','sophomore','kinder','nursery'];
+    return studentKeywords.some(k => dept.includes(k));
+  }
+
+  async function loadAttendanceRecords() {
+    try {
+      const response = await fetch('/api/attendance/records');
+      const records = await response.json();
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      const todayCheckins = records.filter(r => r.checkin_time && r.checkin_time.split(' ')[0] === todayStr);
+      const todayCheckouts = records.filter(r => r.checkout_time && r.checkout_time.split(' ')[0] === todayStr);
+      const studentsCheckedIn = todayCheckins.filter(r => isStudent(r.department));
+      const employeesCheckedIn = todayCheckins.filter(r => !isStudent(r.department));
+      const studentsCheckedOut = todayCheckouts.filter(r => isStudent(r.department));
+      const employeesCheckedOut = todayCheckouts.filter(r => !isStudent(r.department));
+      document.getElementById('studentsCheckedIn').textContent = studentsCheckedIn.length;
+      document.getElementById('employeesCheckedIn').textContent = employeesCheckedIn.length;
+      document.getElementById('studentsCheckedInCount').textContent = studentsCheckedIn.length;
+      document.getElementById('employeesCheckedInCount').textContent = employeesCheckedIn.length;
+      document.getElementById('studentsCheckedOutCount').textContent = studentsCheckedOut.length;
+      document.getElementById('employeesCheckedOutCount').textContent = employeesCheckedOut.length;
+      displayAttendanceList('studentsCheckedInList', studentsCheckedIn, 'checkin_time', 'student');
+      displayAttendanceList('employeesCheckedInList', employeesCheckedIn, 'checkin_time', 'employee');
+      displayAttendanceList('studentsCheckedOutList', studentsCheckedOut, 'checkout_time', 'student');
+      displayAttendanceList('employeesCheckedOutList', employeesCheckedOut, 'checkout_time', 'employee');
+    } catch (err) {
+      console.error('Error loading attendance records:', err);
+    }
+  }
+
+  function displayAttendanceList(containerId, records, timeField, type) {
+    const container = document.getElementById(containerId);
+    if (!records || records.length === 0) {
+      container.innerHTML = `<p class="empty-state">No ${type}s ${timeField === 'checkin_time' ? 'checked in' : 'checked out'} today</p>`;
+      return;
+    }
+    container.innerHTML = '';
+    records.forEach(record => {
+      const item = document.createElement('div');
+      item.className = 'attendance-item';
+      const time = record[timeField];
+      let timeStr = '';
+      try {
+        const timeObj = new Date(time);
+        timeStr = timeObj.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', hour12:true });
+      } catch(e) { timeStr = time || '-'; }
+      const badgeClass = type === 'student' ? 'student' : 'employee';
+      item.innerHTML = `
+        <div>
+          <span class="employee-name">${record.name || 'Unknown'}</span>
+          <span class="type-badge ${badgeClass}">${type}</span>
+          ${record.department ? `<span style="color:#666; font-size:12px; display:block; margin-top:3px;">${record.department}</span>` : ''}
+        </div>
+        <span class="time-badge">${timeStr}</span>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  // ---------------------
+  // Audit trail
+  // ---------------------
+  let auditSearchTimeout;
+  function debounceAuditSearch() { clearTimeout(auditSearchTimeout); auditSearchTimeout = setTimeout(loadAuditTrail, 500); }
+
+  async function loadAuditStats() {
+    try {
+      const response = await fetch('/api/audit-trail/stats');
+      if (!response.ok) throw new Error('Failed to load stats');
+      const stats = await response.json();
+      document.getElementById('totalLogs').textContent = stats.total_logs || 0;
+      document.getElementById('uniqueUsers').textContent = stats.unique_users || 0;
+      const loginsToday = stats.by_action?.Login || 0;
+      document.getElementById('loginsToday').textContent = loginsToday;
+      const moduleAccess = stats.by_action?.Access || 0;
+      document.getElementById('moduleAccess').textContent = moduleAccess;
+    } catch (err) { console.error('Error loading audit stats:', err); }
+  }
+
+  async function loadAuditTrail() {
+    try {
+      const module = document.getElementById('filterModule').value;
+      const action = document.getElementById('filterAction').value;
+      const username = document.getElementById('filterUsername').value;
+      const limit = document.getElementById('filterLimit').value;
+      const params = new URLSearchParams();
+      if (module) params.append('module', module);
+      if (action) params.append('action', action);
+      if (username) params.append('username', username);
+      params.append('limit', limit);
+      const response = await fetch(`/api/audit-trail?${params.toString()}`);
+      if (!response.ok) throw new Error('Failed to load audit trail');
+      const logs = await response.json();
+      const tbody = document.getElementById('auditTableBody');
+      tbody.innerHTML = '';
+      if (!logs || logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">No audit logs found</td></tr>';
+        return;
+      }
+      logs.forEach(log => {
+        const tr = document.createElement('tr');
+        let actionColor = '#666';
+        if (log.action === 'Login') actionColor = '#28a745';
+        else if (log.action === 'Logout') actionColor = '#6c757d';
+        else if (log.action === 'Delete') actionColor = '#dc3545';
+        else if (log.action === 'Create') actionColor = '#007bff';
+        tr.innerHTML = `
+          <td>${log.id}</td>
+          <td style="white-space:nowrap;">${log.timestamp}</td>
+          <td><strong>${log.username}</strong></td>
+          <td><code style="background:#f0f0f0; padding:2px 6px; border-radius:3px;">${log.ip_address}</code></td>
+          <td><span class="badge badge-admin">${log.module}</span></td>
+          <td><span style="color:${actionColor}; font-weight:600;">${log.action}</span></td>
+          <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${log.details || ''}">${log.details || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      loadAuditStats();
+    } catch (err) {
+      console.error('Error loading audit trail:', err);
+      showAlert('Error loading audit trail: ' + err.message, 'error');
+    }
+  }
+
+  function refreshAuditTrail() {
+    document.getElementById('filterModule').value = '';
+    document.getElementById('filterAction').value = '';
+    document.getElementById('filterUsername').value = '';
+    document.getElementById('filterLimit').value = '100';
+    loadAuditTrail();
+    showAlert('Audit trail refreshed', 'success');
+  }
+
+  function exportAuditTrail() {
+    const table = document.querySelector('#auditTableBody').parentElement;
+    const rows = Array.from(table.querySelectorAll('tr'));
+    let csv = 'ID,Timestamp,Username,IP Address,Module,Action,Details\n';
+    rows.forEach((row, idx) => {
+      if (idx === 0) return;
+      const cols = row.querySelectorAll('td');
+      if (cols.length > 1) csv += Array.from(cols).map(col => `"${col.textContent.trim()}"`).join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `audit_trail_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    showAlert('Audit trail exported successfully', 'success');
+  }
+
+  // ---------------------
+  // Password notifications
+  // ---------------------
+  async function loadPasswordNotifications() {
+    try {
+      const response = await fetch('/api/password-notifications');
+      if (!response.ok) return;
+      const notifications = await response.json();
+      const container = document.getElementById('passwordNotificationsList');
+      container.innerHTML = '';
+      if (!notifications || notifications.length === 0) {
+        container.innerHTML = '<p class="empty-state">No recent password changes</p>';
+        return;
+      }
+      notifications.slice(0,10).forEach(notif => {
+        const item = document.createElement('div');
+        item.className = 'attendance-item';
+        item.style.background = notif.read ? 'transparent' : '#fff3cd';
+        item.innerHTML = `
+          <div>
+            <span class="employee-name">${notif.username}</span>
+            <span style="color:#666; font-size:12px; display:block; margin-top:3px;">IP: ${notif.ip_address}</span>
+          </div>
+          <span class="time-badge">${notif.timestamp}</span>
+        `;
+        if (!notif.read) { item.style.cursor = 'pointer'; item.onclick = () => markNotificationRead(notif.id); }
+        container.appendChild(item);
+      });
+    } catch (err) { console.error('Error loading password notifications:', err); }
+  }
+
+  async function markNotificationRead(notifId) {
+    try {
+      await fetch(`/api/password-notifications/${notifId}/mark-read`, { method:'POST' });
+      loadPasswordNotifications();
+    } catch (err) { console.error('Error marking notification:', err); }
+  }
+
+  // ---------------------
+  // EDIT REQUESTS (Improved version A)
+  // ---------------------
+  async function loadEditRequests() {
+    try {
+      // Load transaction edit requests
+      const txnRes = await fetch('/api/transaction-edit/requests');
+      if (!txnRes.ok) {
+        throw new Error(`Transaction requests failed: ${txnRes.status}`);
+      }
+      const txnData = await txnRes.json();
+
+      const tbody = document.getElementById("editRequestsTableBody");
+      tbody.innerHTML = "";
+
+      if (!txnData || txnData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#777;">No transaction edit requests</td></tr>`;
+      } else {
+        txnData.forEach(req => {
+          const row = document.createElement("tr");
+
+          const statusClass = req.status === 'pending' ? 'badge-attendance' :
+                              req.status === 'approved' ? 'badge-success' : 'badge-danger';
+
+          row.innerHTML = `
+            <td>${req.id}</td>
+            <td>${req.transaction_id}</td>
+            <td>${req.requester_name || 'Unknown'}</td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${req.reason || ''}</td>
+            <td>${req.requested_at || ''}</td>
+            <td><span class="badge ${statusClass}">${req.status}</span></td>
+            <td></td>
+          `;
+
+          // Action button built safely (avoid JSON-in-HTML pitfalls)
+          const actionsTd = row.querySelector('td:last-child');
+          if (req.status === 'pending') {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-primary';
+            btn.textContent = 'Review';
+            btn.addEventListener('click', () => openEditRequestModal(req));
+            actionsTd.appendChild(btn);
+          } else {
+            actionsTd.innerHTML = `<span style="color:#666;">Reviewed</span>`;
+          }
+
+          tbody.appendChild(row);
+        });
+      }
+
+      // Load payroll edit requests after transaction requests
+      await loadPayrollEditRequests();
+
+    } catch (err) {
+      console.error("Error loading transaction edit requests:", err);
+      const tbody = document.getElementById("editRequestsTableBody");
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:red;">Error loading requests: ${err.message}</td></tr>`;
+    }
+  }
+
+  async function loadPayrollEditRequests() {
+    try {
+      const res = await fetch('/api/payroll-edit-requests');
+      if (!res.ok) {
+        throw new Error(`Payroll requests failed: ${res.status}`);
+      }
+      const data = await res.json();
+
+      const tbody = document.getElementById("payrollEditRequestsTableBody");
+      tbody.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#777;">No payroll edit requests</td></tr>`;
+        return;
+      }
+
+      data.forEach(req => {
+        const row = document.createElement("tr");
+        const statusClass = req.status === 'pending' ? 'badge-attendance' :
+                            req.status === 'approved' ? 'badge-success' : 'badge-danger';
+
+        row.innerHTML = `
+          <td>${req.id}</td>
+          <td>${req.payroll_id}</td>
+          <td>${(req.payroll && req.payroll.employee_name) || req.employee_name || 'N/A'}</td>
+          <td>${req.requester_name || 'Unknown'}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${req.reason || ''}</td>
+          <td>${req.requested_at || ''}</td>
+          <td><span class="badge ${statusClass}">${req.status}</span></td>
+          <td></td>
+        `;
+
+        const actionsTd = row.querySelector('td:last-child');
+        if (req.status === 'pending') {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary';
+          btn.textContent = 'Review';
+          btn.addEventListener('click', () => openPayrollEditRequestModal(req));
+          actionsTd.appendChild(btn);
+        } else {
+          actionsTd.innerHTML = `<span style="color:#666;">Reviewed</span>`;
+        }
+
+        tbody.appendChild(row);
+      });
+
+    } catch (err) {
+      console.error("Error loading payroll edit requests:", err);
+      const tbody = document.getElementById("payrollEditRequestsTableBody");
+      if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:red;">Error: ${err.message}</td></tr>`;
+    }
+  }
+
+  function openEditRequestModal(request) {
+    document.getElementById("modal_request_id").value = request.id;
+    document.getElementById("modal_transaction_id").value = request.transaction_id;
+    document.getElementById("modal_reason").value = request.reason || '';
+    document.getElementById("modal_admin_notes").value = "";
+    document.getElementById("editRequestModal").classList.add("show");
+  }
+
+  function closeEditRequestModal() { document.getElementById("editRequestModal").classList.remove("show"); }
+
+  async function approveRequest() { await submitDecision("approved"); }
+
+  async function rejectRequest() { await submitDecision("rejected"); }
+
+  async function submitDecision(status) {
+    const id = document.getElementById("modal_request_id").value;
+    const notes = document.getElementById("modal_admin_notes").value;
+
+    if (status === 'rejected' && !notes) {
+      alert('Please provide a reason for rejection');
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/transaction-edit/${id}/${status}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ admin_notes: notes })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showAlert(data.message, "success");
+        closeEditRequestModal();
+        loadEditRequests();
+      } else {
+        showAlert(data.error || 'Failed to process request', "error");
+      }
+    } catch (err) {
+      console.error('Error submitting decision:', err);
+      showAlert('Error: ' + (err.message || 'Network error'), "error");
+    }
+  }
+
+  function openPayrollEditRequestModal(request) {
+    document.getElementById("payroll_modal_request_id").value = request.id;
+    document.getElementById("payroll_modal_payroll_id").value = request.payroll_id;
+    document.getElementById("payroll_modal_employee").value = (request.payroll && request.payroll.employee_name) || request.employee_name || 'N/A';
+    document.getElementById("payroll_modal_reason").value = request.reason || '';
+    document.getElementById("payroll_modal_admin_notes").value = "";
+    document.getElementById("payrollEditRequestModal").classList.add("show");
+  }
+
+  function closePayrollEditRequestModal() { document.getElementById("payrollEditRequestModal").classList.remove("show"); }
+
+  async function approvePayrollRequest() { await submitPayrollDecision("approve"); }
+
+  async function rejectPayrollRequest() { await submitPayrollDecision("reject"); }
+
+  async function submitPayrollDecision(action) {
+    const id = document.getElementById("payroll_modal_request_id").value;
+    const notes = document.getElementById("payroll_modal_admin_notes").value;
+
+    if (action === 'reject' && !notes) {
+      alert('Please provide a reason for rejection');
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/payroll-edit-requests/${id}/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ admin_notes: notes })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showAlert(data.message, "success");
+        closePayrollEditRequestModal();
+        loadEditRequests(); // Reload both lists
+      } else {
+        showAlert(data.error || 'Failed to process request', "error");
+      }
+    } catch (err) {
+      console.error('Error submitting payroll decision:', err);
+      showAlert('Error: ' + (err.message || 'Network error'), "error");
+    }
+  }
+
+  // ---------------------
+  // Initialization & helpers
+  // ---------------------
+  document.addEventListener('DOMContentLoaded', function() {
+    renderAllCharts();
+    loadUsers();
+    loadAttendanceRecords();
+    loadAuditTrail();
+    loadPasswordNotifications();
+    setInterval(loadPasswordNotifications, 30000);
+    console.log("Initialization complete");
+  });
+
+  // Close modals when clicking outside (only some)
+  window.onclick = function(event) {
+    ['addUserModal','editUserModal','modulesModal','editRequestModal','payrollEditRequestModal'].forEach(id => {
+      const modal = document.getElementById(id);
+      if (modal && event.target === modal) modal.classList.remove('show');
+    });
+  }
+</script>
+</body>
+</html>

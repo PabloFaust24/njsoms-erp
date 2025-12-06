@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - NJSOMS ERP</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+  .forgot-password {
+    text-align: center;
+    margin-top: 15px;
+  }
+  
+  .forgot-password a {
+    color: #c71c0f;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  
+  .forgot-password a:hover {
+    text-decoration: underline;
+  }
+  
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+  }
+  
+  .modal.show {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .modal-content {
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    width: 90%;
+    max-width: 450px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  
+  .modal-header {
+    margin-bottom: 20px;
+    border-bottom: 2px solid #c71c0f;
+    padding-bottom: 15px;
+  }
+  
+  .modal-header h2 {
+    color: #c71c0f;
+    font-size: 22px;
+    margin: 0;
+  }
+  
+  .modal-header p {
+    color: #666;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  
+  .form-group {
+    margin-bottom: 20px;
+  }
+  
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #333;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  
+  .form-group input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e1e8ed;
+    border-radius: 5px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  
+  .form-group input:focus {
+    outline: none;
+    border-color: #c71c0f;
+  }
+  
+  .btn-primary {
+    width: 100%;
+    background: #c71c0f;
+    color: white;
+    padding: 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  
+  .btn-primary:hover {
+    background: #a01509;
+  }
+  
+  .btn-secondary {
+    width: 100%;
+    background: #95a5a6;
+    color: white;
+    padding: 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  
+  .btn-secondary:hover {
+    background: #7f8c8d;
+  }
+  
+  .alert {
+    padding: 12px;
+    border-radius: 5px;
+    margin-bottom: 15px;
+    font-size: 14px;
+  }
+  
+  .alert-success {
+    background: #d4edda;
+    color: #155724;
+    border-left: 4px solid #28a745;
+  }
+  
+  .alert-error {
+    background: #f8d7da;
+    color: #721c24;
+    border-left: 4px solid #dc3545;
+  }
+  
+  .otp-inputs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  
+  .otp-input {
+    width: 50px !important;
+    height: 50px;
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    border: 2px solid #e1e8ed !important;
+    border-radius: 8px;
+  }
+  
+  .otp-input:focus {
+    border-color: #c71c0f !important;
+  }
+  
+  .resend-link {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 14px;
+  }
+  
+  .resend-link a {
+    color: #c71c0f;
+    text-decoration: none;
+  }
+  
+  .resend-link a:hover {
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="School Logo" class="logo">
+      <h2>ERP SYSTEM</h2>
+      <p>Niño Jesus Science Oriented Montessori School</p>
+
+      {% if error %}
+        <p class="error">{{ error }}</p>
+      {% endif %}
+
+      <form method="POST">
+        <input type="text" name="username" placeholder="Username" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <button type="submit" class="btn-login">Log In</button>
+      </form>
+      
+      <div class="forgot-password">
+        <a href="#" onclick="openForgotPasswordModal(); return false;">Forgot Password?</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal - Step 1: Email -->
+  <div id="forgotPasswordModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Reset Password</h2>
+        <p>Enter your username to receive a verification code</p>
+      </div>
+      <div id="forgotPasswordAlert"></div>
+      <form id="forgotPasswordForm">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="forgot_username" required>
+        </div>
+        <button type="submit" class="btn-primary">Send Verification Code</button>
+        <button type="button" class="btn-secondary" onclick="closeForgotPasswordModal()">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- OTP Verification Modal - Step 2: Verify OTP -->
+  <div id="otpModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Verify Code</h2>
+        <p>Enter the 6-digit code sent to your email</p>
+      </div>
+      <div id="otpAlert"></div>
+      <form id="otpForm">
+        <div class="otp-inputs">
+          <input type="text" maxlength="1" class="otp-input" id="otp1" onkeyup="moveToNext(this, 'otp2')" onkeydown="moveToPrev(event, this, null)">
+          <input type="text" maxlength="1" class="otp-input" id="otp2" onkeyup="moveToNext(this, 'otp3')" onkeydown="moveToPrev(event, this, 'otp1')">
+          <input type="text" maxlength="1" class="otp-input" id="otp3" onkeyup="moveToNext(this, 'otp4')" onkeydown="moveToPrev(event, this, 'otp2')">
+          <input type="text" maxlength="1" class="otp-input" id="otp4" onkeyup="moveToNext(this, 'otp5')" onkeydown="moveToPrev(event, this, 'otp3')">
+          <input type="text" maxlength="1" class="otp-input" id="otp5" onkeyup="moveToNext(this, 'otp6')" onkeydown="moveToPrev(event, this, 'otp4')">
+          <input type="text" maxlength="1" class="otp-input" id="otp6" onkeydown="moveToPrev(event, this, 'otp5')">
+        </div>
+        <button type="submit" class="btn-primary">Verify Code</button>
+        <button type="button" class="btn-secondary" onclick="closeOtpModal()">Cancel</button>
+        <div class="resend-link">
+          <a href="#" onclick="resendOTP(); return false;">Resend Code</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Password Modal - Step 3: Set New Password -->
+  <div id="newPasswordModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Set New Password</h2>
+        <p>Enter your new password</p>
+      </div>
+      <div id="newPasswordAlert"></div>
+      <form id="newPasswordForm">
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="new_password" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="confirm_password" required minlength="6">
+        </div>
+        <button type="submit" class="btn-primary">Reset Password</button>
+        <button type="button" class="btn-secondary" onclick="closeNewPasswordModal()">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentUsername = '';
+    
+    function openForgotPasswordModal() {
+      document.getElementById('forgotPasswordModal').classList.add('show');
+    }
+    
+    function closeForgotPasswordModal() {
+      document.getElementById('forgotPasswordModal').classList.remove('show');
+      document.getElementById('forgotPasswordForm').reset();
+      document.getElementById('forgotPasswordAlert').innerHTML = '';
+    }
+    
+    function closeOtpModal() {
+      document.getElementById('otpModal').classList.remove('show');
+      document.getElementById('otpForm').reset();
+      document.getElementById('otpAlert').innerHTML = '';
+    }
+    
+    function closeNewPasswordModal() {
+      document.getElementById('newPasswordModal').classList.remove('show');
+      document.getElementById('newPasswordForm').reset();
+      document.getElementById('newPasswordAlert').innerHTML = '';
+    }
+    
+    function showAlert(containerId, message, type) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+    }
+    
+    function moveToNext(current, nextId) {
+      if (current.value.length === 1 && nextId) {
+        document.getElementById(nextId).focus();
+      }
+    }
+    
+    function moveToPrev(event, current, prevId) {
+      if (event.key === 'Backspace' && current.value.length === 0 && prevId) {
+        document.getElementById(prevId).focus();
+      }
+    }
+    
+    // Step 1: Request OTP
+    document.getElementById('forgotPasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('forgot_username').value;
+      currentUsername = username;
+      
+      try {
+        const response = await fetch('/api/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showAlert('forgotPasswordAlert', data.message, 'success');
+          setTimeout(() => {
+            closeForgotPasswordModal();
+            document.getElementById('otpModal').classList.add('show');
+            document.getElementById('otp1').focus();
+          }, 1500);
+        } else {
+          showAlert('forgotPasswordAlert', data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('forgotPasswordAlert', 'Error sending verification code', 'error');
+      }
+    });
+    
+    // Step 2: Verify OTP
+    document.getElementById('otpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const otp = [1,2,3,4,5,6].map(i => document.getElementById(`otp${i}`).value).join('');
+      
+      if (otp.length !== 6) {
+        showAlert('otpAlert', 'Please enter all 6 digits', 'error');
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: currentUsername, otp })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showAlert('otpAlert', 'Code verified!', 'success');
+          setTimeout(() => {
+            closeOtpModal();
+            document.getElementById('newPasswordModal').classList.add('show');
+          }, 1000);
+        } else {
+          showAlert('otpAlert', data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('otpAlert', 'Error verifying code', 'error');
+      }
+    });
+    
+    // Step 3: Set New Password
+    document.getElementById('newPasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const newPassword = document.getElementById('new_password').value;
+      const confirmPassword = document.getElementById('confirm_password').value;
+      
+      if (newPassword !== confirmPassword) {
+        showAlert('newPasswordAlert', 'Passwords do not match', 'error');
+        return;
+      }
+      
+      if (newPassword.length < 6) {
+        showAlert('newPasswordAlert', 'Password must be at least 6 characters', 'error');
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: currentUsername, new_password: newPassword })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showAlert('newPasswordAlert', 'Password reset successful! Redirecting to login...', 'success');
+          setTimeout(() => {
+            closeNewPasswordModal();
+            window.location.reload();
+          }, 2000);
+        } else {
+          showAlert('newPasswordAlert', data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('newPasswordAlert', 'Error resetting password', 'error');
+      }
+    });
+    
+    // Resend OTP
+    async function resendOTP() {
+      try {
+        const response = await fetch('/api/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: currentUsername })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showAlert('otpAlert', 'New code sent to your email', 'success');
+          // Clear OTP inputs
+          [1,2,3,4,5,6].forEach(i => document.getElementById(`otp${i}`).value = '');
+          document.getElementById('otp1').focus();
+        } else {
+          showAlert('otpAlert', data.error, 'error');
+        }
+      } catch (error) {
+        showAlert('otpAlert', 'Error resending code', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

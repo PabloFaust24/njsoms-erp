@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registrar - NJSOMS ERP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background:#f6f6f6; }
+    .header { background:#e02313; color:white; padding:12px 20px; display:flex; justify-content:space-between; align-items:center;}
+    .main-content { padding: 20px; }
+    .card { background:white; padding:20px; border-radius:8px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .controls { display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+    .btn-primary { background:#e02313; color:white; border:none; padding:10px 14px; border-radius:6px; cursor:pointer; }
+    .table { width:100%; border-collapse:collapse; }
+    .table th, .table td { padding:12px 8px; border-bottom:1px solid #eee; text-align:left; }
+    .table tbody tr:hover { background:#fafafa; }
+    .student-name { color:#0d6efd; cursor:pointer; text-decoration:underline; }
+
+    /* modal */
+    .modal { display:none; position:fixed; inset:0; background: rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; padding:20px; }
+    .modal.open { display:flex; }
+    .modal-card { background:white; padding:18px; border-radius:8px; width:100%; max-width:820px; max-height:90vh; overflow:auto; }
+
+    .two-col { display:flex; gap:12px; }
+    .col { flex:1; }
+    .form-group { margin-bottom:10px; }
+    label { display:block; font-weight:bold; margin-bottom:6px; font-size:13px; }
+    input, select, textarea { width:100%; padding:8px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box; }
+    .small { font-size:13px; color:#555; }
+
+    .btn { padding:8px 10px; border-radius:6px; border:none; cursor:pointer; font-weight:bold; }
+    .btn-danger { background:#dc3545; color:white; }
+    .btn-secondary { background:#6c757d; color:white; }
+    .btn-success { background:#28a745; color:white; }
+
+    .subject-row { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+    .subject-row input { flex:2; }
+    .subject-row select { flex:1; }
+
+    .grade-inputs { display:flex; gap:8px; flex:3; }
+    .grade-inputs select { flex:1; }
+
+    .search-box { flex: 1; min-width: 250px; }
+    .search-box input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+
+    .filter-group { display:flex; gap:8px; align-items:center; }
+    .filter-group select { padding:10px; border:1px solid #ddd; border-radius:6px; }
+
+    .table-responsive { overflow-x: auto; }
+    .action-buttons { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    .btn-edit, .btn-delete { padding: 6px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; color: white; font-weight: bold; }
+    .btn-edit { background-color: #28a745; }
+    .btn-edit:hover { background-color: #218838; }
+    .btn-delete { background-color: #dc3545; }
+    .btn-delete:hover { background-color: #c82333; }
+
+    .empty-state { text-align: center; padding: 40px; color: #999; font-style: italic; }
+
+    .quarters-label { font-size:11px; color:#666; margin-left:4px; }
+    .required { color:red; }
+
+    /* Schedule row with 4 inputs */
+    .schedule-row { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+    .schedule-row input { flex:1; }
+
+    @media (max-width: 768px) {
+      .modal-card { margin: 20px auto; width: 95%; }
+      .action-buttons { flex-direction: column; }
+      .btn-edit, .btn-delete { width: 100%; }
+      .two-col { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Registrar Module</h1>
+    <a href="{{ url_for('logout') }}" class="btn btn-secondary">Logout</a>
+  </header>
+
+  <main class="main-content">
+    <div class="card">
+      <h2>Students</h2>
+
+      <div class="controls">
+        <input id="searchInput" placeholder="🔍 Search students by name..." style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;">
+        
+        <div class="filter-group">
+          <label style="margin:0;">Grade:</label>
+          <select id="gradeFilter">
+            <option value="">All Grades</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label style="margin:0;">Section:</label>
+          <select id="sectionFilter">
+            <option value="">All Sections</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label style="margin:0;">Year:</label>
+          <select id="yearFilter">
+            <option value="">All Years</option>
+          </select>
+        </div>
+
+        <button id="addStudentBtn" class="btn btn-success">+ Add Student</button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Grade</th>
+              <th>Section</th>
+              <th style="width:140px">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody">
+            <tr><td colspan="4" class="small">Loading students...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add/Edit Student Modal -->
+  <div id="studentModal" class="modal">
+    <div class="modal-card">
+      <h3 id="modalTitle">Add Student</h3>
+      <form id="studentForm">
+        <input type="hidden" id="studentId">
+
+        <div class="form-group">
+          <label>Full Name <span class="required">*</span></label>
+          <input id="fullName" required>
+        </div>
+
+        <div class="two-col">
+          <div class="col">
+            <div class="form-group">
+              <label>Grade Level <span class="required">*</span></label>
+              <input id="gradeLevel" placeholder="e.g., 10" required>
+            </div>
+            <div class="form-group">
+              <label>Section <span class="required">*</span></label>
+              <input id="section" placeholder="e.g., A" required>
+            </div>
+            <div class="form-group">
+              <label>Year Enrolled <span class="required">*</span></label>
+              <input id="yearEnrolled" placeholder="e.g., 2024" required>
+            </div>
+            <div class="form-group">
+              <label>Date of Birth <span class="required">*</span></label>
+              <input id="dateOfBirth" type="date" required>
+            </div>
+            <div class="form-group">
+              <label>Guardian Contact <span class="required">*</span></label>
+              <input id="guardianContact" placeholder="+63 ..." required>
+            </div>
+          </div>
+          <div class="col">
+            <div class="form-group">
+              <label>Father Name <span class="required">*</span></label>
+              <input id="fatherName" required>
+            </div>
+            <div class="form-group">
+              <label>Father Contact <span class="required">*</span></label>
+              <input id="fatherContact" required>
+            </div>
+            <div class="form-group">
+              <label>Mother Name <span class="required">*</span></label>
+              <input id="motherName" required>
+            </div>
+            <div class="form-group">
+              <label>Mother Contact <span class="required">*</span></label>
+              <input id="motherContact" required>
+            </div>
+          </div>
+        </div>
+
+        <hr>
+
+        <div>
+          <label style="font-weight:bold">Subjects & Grades <span class="quarters-label">(Q1, Q2, Q3, Q4)</span></label>
+          <div id="subjectsContainer" style="margin-top:8px;"></div>
+          <div style="margin-top:8px;">
+            <button id="addSubjectBtn" class="btn btn-secondary" type="button">+ Add Subject</button>
+          </div>
+        </div>
+
+        <hr>
+
+        <div>
+          <label style="font-weight:bold">Schedule (day/time/subject/teacher)</label>
+          <div id="scheduleContainer" style="margin-top:8px;"></div>
+          <div style="margin-top:8px;">
+            <button id="addScheduleBtn" class="btn btn-secondary" type="button">+ Add Schedule Entry</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>Notes</label>
+          <textarea id="extraNotes" rows="3"></textarea>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="submit" class="btn btn-success">Save</button>
+          <button type="button" id="cancelBtn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Preview / Download Modal -->
+  <div id="previewModal" class="modal">
+    <div class="modal-card" style="max-width:820px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="previewName">Student Preview</h3>
+        <div>
+          <a id="downloadLink" class="btn btn-success" href="#" target="_blank">Download PDF</a>
+          <button id="closePreviewBtn" class="btn btn-secondary">Close</button>
+        </div>
+      </div>
+
+      <div id="previewBody" style="margin-top:12px;">
+        <!-- content populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let students = [];
+    let editingStudentId = null;
+
+    // Pre-fill subjects (Filipino + 7 more common subjects)
+    const defaultSubjects = [
+      "Filipino", "English", "Mathematics", "Science",
+      "Araling Panlipunan", "TLE/HELE", "MAPEH", "Computer"
+    ];
+
+    // ===================== UTILS =====================
+    function el(tag, attrs={}, children=[]) {
+      const d = document.createElement(tag);
+      
+      for (const k in attrs) {
+        if (k === 'class') d.className = attrs[k];
+        else d.setAttribute(k, attrs[k]);
+      }
+
+      if (typeof children === 'string') {
+        d.textContent = children;
+      } else if (Array.isArray(children)) {
+        children.forEach(c => {
+          if (typeof c === 'string') d.appendChild(document.createTextNode(c));
+          else d.appendChild(c);
+        });
+      }
+
+      return d;
+    }
+
+    // ===================== LOAD FILTERS =====================
+    function loadFilters() {
+      fetch('/api/students/filters')
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            const gradeFilter = document.getElementById('gradeFilter');
+            const sectionFilter = document.getElementById('sectionFilter');
+            const yearFilter = document.getElementById('yearFilter');
+            
+            // Populate grade filter
+            gradeFilter.innerHTML = '<option value="">All Grades</option>';
+            data.grades.forEach(grade => {
+              const opt = document.createElement('option');
+              opt.value = grade;
+              opt.textContent = grade;
+              gradeFilter.appendChild(opt);
+            });
+
+            // Populate section filter
+            sectionFilter.innerHTML = '<option value="">All Sections</option>';
+            data.sections.forEach(section => {
+              const opt = document.createElement('option');
+              opt.value = section;
+              opt.textContent = section;
+              sectionFilter.appendChild(opt);
+            });
+
+            // Populate year filter
+            yearFilter.innerHTML = '<option value="">All Years</option>';
+            data.years.forEach(year => {
+              const opt = document.createElement('option');
+              opt.value = year;
+              opt.textContent = year;
+              yearFilter.appendChild(opt);
+            });
+          }
+        })
+        .catch(err => console.error('Failed to load filters:', err));
+    }
+
+    // ===================== LOAD STUDENTS =====================
+    function loadStudents(searchQuery = '', gradeFilter = '', sectionFilter = '', yearFilter = '') {
+      let url = '/api/students/list';
+      const params = new URLSearchParams();
+      if (searchQuery) params.append('q', searchQuery);
+      if (gradeFilter) params.append('grade', gradeFilter);
+      if (sectionFilter) params.append('section', sectionFilter);
+      if (yearFilter) params.append('year', yearFilter);
+      
+      if (params.toString()) url += '?' + params.toString();
+
+      fetch(url)
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            students = data.students;
+            renderStudentsTable();
+          } else {
+            alert('Error loading students: ' + (data.error || 'Unknown'));
+          }
+        })
+        .catch(err => {
+          console.error(err);
+          alert('Failed to load students');
+        });
+    }
+
+    function renderStudentsTable() {
+      const tbody = document.getElementById('studentsTableBody');
+      tbody.innerHTML = '';
+      if (!students.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="small">No students found</td></tr>';
+        return;
+      }
+      students.forEach(s => {
+        const tr = document.createElement('tr');
+        
+        const nameTd = document.createElement('td');
+        const nameLink = document.createElement('span');
+        nameLink.textContent = s.full_name;
+        nameLink.className = 'student-name';
+        nameLink.onclick = () => openPreview(s.id);
+        nameTd.appendChild(nameLink);
+
+        const gradeTd = document.createElement('td');
+        gradeTd.textContent = s.grade_level || '-';
+
+        const sectionTd = document.createElement('td');
+        sectionTd.textContent = s.section || '-';
+
+        const actionsTd = document.createElement('td');
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-secondary';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => editStudent(s.id);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-danger';
+        delBtn.style.marginLeft = '8px';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => deleteStudent(s.id);
+
+        actionsTd.appendChild(editBtn);
+        actionsTd.appendChild(delBtn);
+
+        tr.appendChild(nameTd);
+        tr.appendChild(gradeTd);
+        tr.appendChild(sectionTd);
+        tr.appendChild(actionsTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ===================== SEARCH & FILTER =====================
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', function(e){
+      clearTimeout(searchTimeout);
+      const grade = document.getElementById('gradeFilter').value;
+      const section = document.getElementById('sectionFilter').value;
+      const year = document.getElementById('yearFilter').value;
+      searchTimeout = setTimeout(()=> loadStudents(e.target.value, grade, section, year), 250);
+    });
+
+    document.getElementById('gradeFilter').addEventListener('change', function(){
+      const search = document.getElementById('searchInput').value;
+      const section = document.getElementById('sectionFilter').value;
+      const year = document.getElementById('yearFilter').value;
+      loadStudents(search, this.value, section, year);
+    });
+
+    document.getElementById('sectionFilter').addEventListener('change', function(){
+      const search = document.getElementById('searchInput').value;
+      const grade = document.getElementById('gradeFilter').value;
+      const year = document.getElementById('yearFilter').value;
+      loadStudents(search, grade, this.value, year);
+    });
+
+    document.getElementById('yearFilter').addEventListener('change', function(){
+      const search = document.getElementById('searchInput').value;
+      const grade = document.getElementById('gradeFilter').value;
+      const section = document.getElementById('sectionFilter').value;
+      loadStudents(search, grade, section, this.value);
+    });
+
+    // ===================== MODALS =====================
+    const studentModal = document.getElementById('studentModal');
+    const previewModal = document.getElementById('previewModal');
+
+    function openStudentModal() { studentModal.classList.add('open'); }
+    function closeStudentModal() {
+      studentModal.classList.remove('open');
+      resetStudentForm();
+    }
+    function openPreviewModal() { previewModal.classList.add('open'); }
+    function closePreviewModal() { previewModal.classList.remove('open'); }
+
+    document.getElementById('addStudentBtn').addEventListener('click', () => {
+      document.getElementById('modalTitle').textContent = 'Add Student';
+      editingStudentId = null;
+      resetStudentForm();
+      populateDefaultSubjects();
+      openStudentModal();
+    });
+
+    document.getElementById('cancelBtn').addEventListener('click', closeStudentModal);
+    document.getElementById('closePreviewBtn').addEventListener('click', closePreviewModal);
+
+    // ===================== SUBJECTS UI =====================
+    const subjectsContainer = document.getElementById('subjectsContainer');
+    
+    function createGradeSelect(value='') {
+      const sel = el('select', {});
+      const gradeOptions = ['','100','99','98','97','96','95','94','93','92','91','90',
+        '89','88','87','86','85','84','83','82','81','80','79','78','77','76','75','Failed','Incomplete'];
+      gradeOptions.forEach(g => {
+        const o = document.createElement('option');
+        o.value = g;
+        o.text = g || '-';
+        if (g === value) o.selected = true;
+        sel.appendChild(o);
+      });
+      return sel;
+    }
+
+    function createSubjectRow(subject='', q1='', q2='', q3='', q4='') {
+      const div = el('div', {class:'subject-row'});
+      const subjInput = el('input', {type:'text', value:subject, placeholder:'Subject'});
+      
+      const gradeDiv = el('div', {class:'grade-inputs'});
+      const q1Sel = createGradeSelect(q1);
+      const q2Sel = createGradeSelect(q2);
+      const q3Sel = createGradeSelect(q3);
+      const q4Sel = createGradeSelect(q4);
+      
+      gradeDiv.appendChild(q1Sel);
+      gradeDiv.appendChild(q2Sel);
+      gradeDiv.appendChild(q3Sel);
+      gradeDiv.appendChild(q4Sel);
+
+      const removeBtn = el('button', {type:'button', class:'btn btn-danger'}, ['Remove']);
+      removeBtn.onclick = () => div.remove();
+
+      div.appendChild(subjInput);
+      div.appendChild(gradeDiv);
+      div.appendChild(removeBtn);
+
+      return div;
+    }
+
+    function populateDefaultSubjects() {
+      subjectsContainer.innerHTML = '';
+      defaultSubjects.forEach(s => {
+        const row = createSubjectRow(s, '', '', '', '');
+        subjectsContainer.appendChild(row);
+      });
+    }
+
+    document.getElementById('addSubjectBtn').addEventListener('click', function(){
+      subjectsContainer.appendChild(createSubjectRow('','','','',''));
+    });
+
+    // ===================== SCHEDULE UI =====================
+    const scheduleContainer = document.getElementById('scheduleContainer');
+    function createScheduleRow(day='', time='', subject='', teacher='') {
+      const div = el('div', {class:'schedule-row'});
+      const dayInput = el('input', {type:'text', value:day, placeholder:'Day (Mon)'});
+      const timeInput = el('input', {type:'text', value:time, placeholder:'Time (08:00-09:00)'});
+      const subjInput = el('input', {type:'text', value:subject, placeholder:'Subject'});
+      const teacherInput = el('input', {type:'text', value:teacher, placeholder:'Teacher'});
+      const removeBtn = el('button', {type:'button', class:'btn btn-danger'}, ['Remove']);
+      removeBtn.onclick = () => div.remove();
+      div.appendChild(dayInput);
+      div.appendChild(timeInput);
+      div.appendChild(subjInput);
+      div.appendChild(teacherInput);
+      div.appendChild(removeBtn);
+      return div;
+    }
+
+    document.getElementById('addScheduleBtn').addEventListener('click', function(){
+      scheduleContainer.appendChild(createScheduleRow('','', '', ''));
+    });
+
+    // ===================== FORM SUBMIT =====================
+    const studentForm = document.getElementById('studentForm');
+    studentForm.addEventListener('submit', function(e){
+      e.preventDefault();
+
+      const payload = {
+        full_name: document.getElementById('fullName').value.trim(),
+        grade_level: document.getElementById('gradeLevel').value.trim(),
+        section: document.getElementById('section').value.trim(),
+        year_enrolled: document.getElementById('yearEnrolled').value.trim(),
+        date_of_birth: document.getElementById('dateOfBirth').value.trim(),
+        guardian_contact: document.getElementById('guardianContact').value.trim(),
+        father_name: document.getElementById('fatherName').value.trim(),
+        father_contact: document.getElementById('fatherContact').value.trim(),
+        mother_name: document.getElementById('motherName').value.trim(),
+        mother_contact: document.getElementById('motherContact').value.trim(),
+        extra_notes: document.getElementById('extraNotes').value.trim()
+      };
+
+      // Validate required fields
+      const required = ['full_name', 'grade_level', 'section', 'year_enrolled', 
+        'date_of_birth', 'guardian_contact', 'father_name', 'father_contact', 
+        'mother_name', 'mother_contact'];
+      
+      for (const field of required) {
+        if (!payload[field]) {
+          alert(`${field.replace('_', ' ').toUpperCase()} is required`);
+          return;
+        }
+      }
+
+      // collect subjects with quarters
+      const subjRows = subjectsContainer.querySelectorAll('.subject-row');
+      const subjects = [];
+      subjRows.forEach(r => {
+        const inputs = r.querySelectorAll('input');
+        const selects = r.querySelectorAll('select');
+        if (!inputs.length) return;
+        const subject = inputs[0].value.trim();
+        const q1 = selects[0] ? selects[0].value : '';
+        const q2 = selects[1] ? selects[1].value : '';
+        const q3 = selects[2] ? selects[2].value : '';
+        const q4 = selects[3] ? selects[3].value : '';
+        if (subject) subjects.push({ subject, q1, q2, q3, q4 });
+      });
+      payload.subjects = subjects;
+
+      // collect schedule
+      const schedRows = scheduleContainer.querySelectorAll('.schedule-row');
+      const schedule = [];
+      schedRows.forEach(r => {
+        const inputs = r.querySelectorAll('input');
+        if (!inputs.length) return;
+        const day = inputs[0].value.trim();
+        const time = inputs[1].value.trim();
+        const subject = inputs[2].value.trim();
+        const teacher = inputs[3].value.trim();
+        if (day || time || subject || teacher) schedule.push({ day, time, subject, teacher });
+      });
+      payload.schedule = schedule;
+
+      if (editingStudentId) {
+        // update
+        fetch(`/api/students/update/${editingStudentId}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            alert('Student updated');
+            closeStudentModal();
+            loadStudents();
+            loadFilters();
+          } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+          }
+        })
+        .catch(err => { console.error(err); alert('Failed to update'); });
+      } else {
+        // add
+        fetch('/api/students/add', {
+          method:'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            alert('Student added');
+            closeStudentModal();
+            loadStudents();
+            loadFilters();
+          } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+          }
+        })
+        .catch(err => { console.error(err); alert('Failed to add'); });
+      }
+    });
+
+    // ===================== EDIT / DELETE =====================
+    function editStudent(id) {
+      fetch(`/api/students/detail/${id}`)
+        .then(r => r.json())
+        .then(data => {
+          if (!data.success) { alert('Student not found'); return; }
+          const s = data.student;
+          editingStudentId = s.id;
+          document.getElementById('modalTitle').textContent = 'Edit Student';
+          document.getElementById('studentId').value = s.id;
+          document.getElementById('fullName').value = s.full_name || '';
+          document.getElementById('gradeLevel').value = s.grade_level || '';
+          document.getElementById('section').value = s.section || '';
+          document.getElementById('yearEnrolled').value = s.year_enrolled || '';
+          document.getElementById('dateOfBirth').value = s.date_of_birth || '';
+          document.getElementById('guardianContact').value = s.guardian_contact || '';
+          document.getElementById('fatherName').value = s.father_name || '';
+          document.getElementById('fatherContact').value = s.father_contact || '';
+          document.getElementById('motherName').value = s.mother_name || '';
+          document.getElementById('motherContact').value = s.mother_contact || '';
+          document.getElementById('extraNotes').value = s.extra_notes || '';
+
+          // subjects
+          subjectsContainer.innerHTML = '';
+          (s.subjects || []).forEach(item => {
+            subjectsContainer.appendChild(createSubjectRow(
+              item.subject || '', 
+              item.q1 || '', 
+              item.q2 || '', 
+              item.q3 || '', 
+              item.q4 || ''
+            ));
+          });
+          if (!(s.subjects && s.subjects.length)) populateDefaultSubjects();
+
+          // schedule
+          scheduleContainer.innerHTML = '';
+          (s.schedule || []).forEach(entry => {
+            scheduleContainer.appendChild(createScheduleRow(
+              entry.day || '', 
+              entry.time || '', 
+              entry.subject || '', 
+              entry.teacher || ''
+            ));
+          });
+
+          openStudentModal();
+        })
+        .catch(err => { console.error(err); alert('Failed to fetch student'); });
+    }
+
+    function deleteStudent(id) {
+      if (!confirm('Are you sure you want to delete this student?')) return;
+      fetch(`/api/students/delete/${id}`, { method:'DELETE' })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            alert('Deleted');
+            loadStudents();
+            loadFilters();
+          } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+          }
+        })
+        .catch(err => { console.error(err); alert('Failed to delete'); });
+    }
+
+    // ===================== PREVIEW & DOWNLOAD =====================
+    async function openPreview(id) {
+      try {
+        const res = await fetch(`/api/students/detail/${id}`);
+        const data = await res.json();
+        if (!data.success) { alert('Student not found'); return; }
+        const s = data.student;
+        document.getElementById('previewName').textContent = s.full_name || 'Student Preview';
+        const body = document.getElementById('previewBody');
+        body.innerHTML = '';
+
+        const left = document.createElement('div');
+        left.style.marginBottom = '12px';
+
+        left.innerHTML = `
+          <div><strong>Grade / Section:</strong> ${s.grade_level || '-'} / ${s.section || '-'}</div>
+          <div><strong>Year Enrolled:</strong> ${s.year_enrolled || '-'}</div>
+          <div><strong>Date of Birth:</strong> ${s.date_of_birth || '-'}</div>
+          <div><strong>Guardian:</strong> ${s.guardian_contact || '-'}</div>
+          <div><strong>Father:</strong> ${s.father_name || '-'} (${s.father_contact || '-'})</div>
+          <div><strong>Mother:</strong> ${s.mother_name || '-'} (${s.mother_contact || '-'})</div>
+          <hr>
+        `;
+
+        const subjectsHtml = (s.subjects && s.subjects.length) ? 
+          s.subjects.map(it => `<li>${it.subject}: Q1=${it.q1||'-'}, Q2=${it.q2||'-'}, Q3=${it.q3||'-'}, Q4=${it.q4||'-'}</li>`).join('') 
+          : '<em>No subjects recorded</em>';
+        
+        const scheduleHtml = (s.schedule && s.schedule.length) ? 
+          s.schedule.map(it => `<li>${it.day} | ${it.time} | ${it.subject}</li>`).join('') 
+          : '<em>No schedule recorded</em>';
+
+        const subjectsDiv = document.createElement('div');
+        subjectsDiv.innerHTML = `<h4>Subjects & Grades</h4><ul>${subjectsHtml}</ul>`;
+
+        const scheduleDiv = document.createElement('div');
+        scheduleDiv.innerHTML = `<h4>Schedule</h4><ul>${scheduleHtml}</ul>`;
+
+        const notesDiv = document.createElement('div');
+        notesDiv.innerHTML = `<h4>Notes</h4><div>${s.extra_notes || '<em>None</em>'}</div>`;
+
+        body.appendChild(left);
+        body.appendChild(subjectsDiv);
+        body.appendChild(scheduleDiv);
+        body.appendChild(notesDiv);
+
+        const dl = document.getElementById('downloadLink');
+        dl.href = `/api/students/download/${s.id}`;
+        openPreviewModal();
+      } catch (err) {
+        console.error(err);
+        alert('Failed to load preview');
+      }
+    }
+
+    // ===================== RESET FORM =====================
+    function resetStudentForm() {
+      document.getElementById('studentForm').reset();
+      subjectsContainer.innerHTML = '';
+      scheduleContainer.innerHTML = '';
+      document.getElementById('extraNotes').value = '';
+    }
+
+    // ===================== INIT =====================
+    window.addEventListener('load', function(){
+      loadStudents();
+      loadFilters();
+    });
+  </script>
+</body>
+</html>

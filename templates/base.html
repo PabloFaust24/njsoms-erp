@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NJSOMS ERP</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="logo">NJSOMS ERP</div>
+        <nav>
+            <ul>
+                <li><a href="/">Dashboard</a></li>
+                <li><a href="/attendance">Attendance</a></li>
+                <li><a href="/payroll">Payroll</a></li>
+                <li><a href="/accounting">Accounting</a></li>
+                <li><a href="/registrar">Registrar</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        {% block content %}
+        <!-- Page-specific content goes here -->
+        {% endblock %}
+    </main>
+
+    <footer>
+        &copy; {{ current_year }} Niño Jesus Science Oriented Montessori School
+    </footer>
+</body>
+</html>

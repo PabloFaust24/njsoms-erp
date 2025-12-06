@@ -1,0 +1,1072 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance - NJSOMS ERP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .attendance-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .upload-section {
+      background-color: #f9f9f9;
+      padding: 15px;
+      border-radius: 8px;
+      border: 2px dashed #e02313;
+    }
+
+    .upload-section h3 {
+      margin-top: 0;
+      color: #333;
+    }
+
+    .file-input-wrapper {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+    }
+
+    .file-input-wrapper input[type="file"] {
+      display: none;
+    }
+
+    .file-input-label {
+      display: inline-block;
+      padding: 10px 20px;
+      background-color: #e02313;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      width: 100%;
+      text-align: center;
+    }
+
+    .file-input-label:hover {
+      background-color: #c71c0f;
+    }
+
+    .file-name {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .calendar-section {
+      background-color: #f9f9f9;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .calendar {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .calendar th {
+      background-color: #e02313;
+      color: white;
+      padding: 10px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .calendar td {
+      padding: 10px;
+      text-align: center;
+      border: 1px solid #ddd;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .calendar td:hover {
+      background-color: #f0f0f0;
+    }
+
+    .calendar .today {
+      background-color: #e02313;
+      color: white;
+      font-weight: bold;
+    }
+
+    .calendar .selected {
+      background-color: #ffd700;
+      font-weight: bold;
+    }
+
+    .calendar .other-month {
+      color: #ccc;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      margin-bottom: 15px;
+    }
+
+    .nav-buttons button {
+      flex: 1;
+      padding: 8px;
+      background-color: #e02313;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .nav-buttons button:hover {
+      background-color: #c71c0f;
+    }
+
+    .month-display {
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-delete {
+      padding: 6px 12px;
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .btn-delete:hover {
+      background-color: #c82333;
+    }
+
+    /* Filter Section Styles */
+    .filter-section {
+      background-color: #f9f9f9;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filter-section h3 {
+      margin: 0 0 15px 0;
+      color: #333;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    .filter-buttons {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border: 2px solid #e02313;
+      background-color: white;
+      color: #e02313;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+
+    .filter-btn:hover {
+      background-color: #ffe6e6;
+    }
+
+    .filter-btn.active {
+      background-color: #e02313;
+      color: white;
+    }
+
+    .filter-stats {
+      display: flex;
+      gap: 15px;
+      font-size: 14px;
+      color: #666;
+      margin-left: auto;
+    }
+
+    .filter-stat {
+      padding: 5px 10px;
+      background-color: white;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+
+    .filter-stat strong {
+      color: #e02313;
+    }
+
+    /* Grade and Section Filter */
+    .grade-section-filter {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .grade-section-filter label {
+      font-weight: bold;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .grade-section-filter select {
+      padding: 8px 12px;
+      border: 2px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+      background-color: white;
+      cursor: pointer;
+      min-width: 120px;
+    }
+
+    .grade-section-filter select:focus {
+      outline: none;
+      border-color: #e02313;
+    }
+
+    .filter-reset-btn {
+      padding: 8px 16px;
+      background-color: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .filter-reset-btn:hover {
+      background-color: #5a6268;
+    }
+
+    /* Type Badge Styles */
+    .type-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .type-badge.student {
+      background-color: #28a745;
+      color: white;
+    }
+
+    .type-badge.employee {
+      background-color: #007bff;
+      color: white;
+    }
+
+    @media (min-width: 768px) {
+      .attendance-controls {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+
+      .upload-section {
+        flex: 1;
+      }
+
+      .calendar-section {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .filter-stats {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .grade-section-filter {
+        width: 100%;
+      }
+
+      .grade-section-filter select {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Attendance Module</h1>
+    <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+  </header>
+
+  <main class="main-content">
+    <div class="card">
+      <h2>Attendance Records</h2>
+
+      <!-- Upload and Calendar Controls -->
+      <div class="attendance-controls">
+        <!-- Upload Section -->
+        <div class="upload-section">
+          <h3>Upload Attendance File</h3>
+          <p style="font-size: 12px; color: #666;">Select .xls or .xlsx file with student attendance data</p>
+          <div class="file-input-wrapper">
+            <label for="attendanceFile" class="file-input-label">Choose File</label>
+            <input type="file" id="attendanceFile" accept=".xls,.xlsx" />
+            <div class="file-name" id="fileName"></div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button id="previewBtn" class="btn-primary" style="display: none; flex: 1;">Preview & Upload</button>
+            <button id="clearBtn" class="btn-primary" style="background-color: #dc3545; flex: 1;">Clear All Data</button>
+          </div>
+        </div>
+
+        <!-- Calendar Section -->
+        <div class="calendar-section">
+          <h3>Select Date</h3>
+          <div class="nav-buttons">
+            <button id="prevMonth">← Previous</button>
+            <button id="nextMonth">Next →</button>
+          </div>
+          <div class="month-display" id="monthDisplay"></div>
+          <table class="calendar">
+            <thead>
+              <tr>
+                <th>Sun</th>
+                <th>Mon</th>
+                <th>Tue</th>
+                <th>Wed</th>
+                <th>Thu</th>
+                <th>Fri</th>
+                <th>Sat</th>
+              </tr>
+            </thead>
+            <tbody id="calendarBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Preview Modal (hidden by default) -->
+      <div id="previewModal" style="display: none; margin-top: 20px; padding: 15px; background-color: #f0f0f0; border-radius: 8px;">
+        <h3>Preview Data</h3>
+        <p style="font-size: 12px; color: #666;">Review the data before uploading. This action cannot be undone.</p>
+        <div id="previewContent" class="table-responsive"></div>
+        <div style="margin-top: 15px; display: flex; gap: 10px;">
+          <button id="confirmUploadBtn" class="btn-primary">✓ Confirm Upload</button>
+          <button id="cancelUploadBtn" class="btn-primary" style="background-color: #6c757d;">✗ Cancel</button>
+        </div>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="filter-section">
+        <h3>Filter Attendance</h3>
+        
+        <!-- Type Filter Row -->
+        <div class="filter-row">
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="student">Students Only</button>
+            <button class="filter-btn" data-filter="employee">Employees Only</button>
+          </div>
+          <div class="filter-stats">
+            <div class="filter-stat">
+              <strong id="studentCount">0</strong> Students
+            </div>
+            <div class="filter-stat">
+              <strong id="employeeCount">0</strong> Employees
+            </div>
+          </div>
+        </div>
+
+        <!-- Grade and Section Filter Row -->
+        <div class="filter-row">
+          <div class="grade-section-filter">
+            <label>Grade:</label>
+            <select id="gradeFilter">
+              <option value="">All Grades</option>
+            </select>
+            
+            <label>Section:</label>
+            <select id="sectionFilter">
+              <option value="">All Sections</option>
+            </select>
+
+            <button class="filter-reset-btn" id="resetFiltersBtn">Reset Filters</button>
+          </div>
+        </div>
+
+        <!-- Date Filter Row for Deletion -->
+<div class="filter-row" style="border-top: 2px solid #ddd; padding-top: 15px; margin-top: 15px;">
+  <div class="grade-section-filter">
+    <label style="color: #e02313; font-weight: bold;">Delete by Date:</label>
+    
+    <label>Year:</label>
+    <select id="deleteYearFilter">
+      <option value="">All Years</option>
+    </select>
+    
+    <label>Month:</label>
+    <select id="deleteMonthFilter">
+      <option value="">All Months</option>
+      <option value="01">January</option>
+      <option value="02">February</option>
+      <option value="03">March</option>
+      <option value="04">April</option>
+      <option value="05">May</option>
+      <option value="06">June</option>
+      <option value="07">July</option>
+      <option value="08">August</option>
+      <option value="09">September</option>
+      <option value="10">October</option>
+      <option value="11">November</option>
+      <option value="12">December</option>
+    </select>
+    
+    <label>Day:</label>
+    <select id="deleteDayFilter">
+      <option value="">All Days</option>
+    </select>
+
+    <button class="btn-delete" id="deleteFilteredBtn" style="padding: 8px 16px; font-size: 14px;">
+      Delete Filtered Records
+    </button>
+  </div>
+</div>
+      </div>
+
+      <!-- Attendance Table -->
+      <h3 style="margin-top: 20px;">Current Attendance</h3>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Department</th>
+              <th>Grade</th>
+              <th>Section</th>
+              <th>Time In</th>
+              <th>Time Out</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let currentDate = new Date();
+    let selectedDate = new Date();
+    let currentFilter = 'all';
+    let currentGrade = '';
+    let currentSection = '';
+    let allRecords = [];
+
+    // ===================== HELPER FUNCTIONS =====================
+    function isStudent(department) {
+      if (!department) return false;
+      const dept = department.toLowerCase().trim();
+      
+      // Check if department contains student-related keywords
+      const studentKeywords = [
+        'student', 'grade', 'year', 'class', 'section',
+        'elementary', 'high school', 'senior', 'junior',
+        'freshman', 'sophomore', 'kinder', 'nursery'
+      ];
+      
+      return studentKeywords.some(keyword => dept.includes(keyword));
+    }
+
+    function getTypeLabel(department, gradeLevel) {
+      // If grade_level exists, it's definitely a student
+      if (gradeLevel) return 'student';
+      return isStudent(department) ? 'student' : 'employee';
+    }
+
+    function formatDateTime(value) {
+      if (!value) return '';
+      const dt = new Date(value);
+      return dt.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    // ===================== LOAD GRADES AND SECTIONS =====================
+    function loadGradesAndSections() {
+      fetch('/api/attendance/grades-sections')
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            populateGradeFilter(data.grades);
+            populateSectionFilter(data.sections);
+          }
+        })
+        .catch(err => console.error('Error loading grades/sections:', err));
+    }
+
+    function populateGradeFilter(grades) {
+      const gradeSelect = document.getElementById('gradeFilter');
+      gradeSelect.innerHTML = '<option value="">All Grades</option>';
+      grades.forEach(grade => {
+        const option = document.createElement('option');
+        option.value = grade;
+        option.textContent = `Grade ${grade}`;
+        gradeSelect.appendChild(option);
+      });
+    }
+
+    function populateSectionFilter(sections) {
+      const sectionSelect = document.getElementById('sectionFilter');
+      sectionSelect.innerHTML = '<option value="">All Sections</option>';
+      sections.forEach(section => {
+        const option = document.createElement('option');
+        option.value = section;
+        option.textContent = `Section ${section}`;
+        sectionSelect.appendChild(option);
+      });
+    }
+
+    // ===================== LOAD ATTENDANCE DATA =====================
+    function loadAttendance() {
+      fetch('/api/attendance/records')
+        .then(response => response.json())
+        .then(data => {
+          allRecords = data;
+          displayAttendance(data);
+          updateFilterStats(data);
+          loadGradesAndSections();
+        })
+        .catch(err => console.error('Error loading attendance:', err));
+    }
+
+    function displayAttendance(data) {
+      const tbody = document.getElementById('attendanceTableBody');
+      tbody.innerHTML = '';
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: #999;">No attendance records yet</td></tr>';
+        return;
+      }
+
+      // Apply filters
+      let filteredData = data;
+      
+      // Type filter (student/employee)
+      if (currentFilter === 'student') {
+        filteredData = filteredData.filter(record => 
+          record.grade_level || isStudent(record.department)
+        );
+      } else if (currentFilter === 'employee') {
+        filteredData = filteredData.filter(record => 
+          !record.grade_level && !isStudent(record.department)
+        );
+      }
+
+      // Grade filter
+      if (currentGrade) {
+        filteredData = filteredData.filter(record => 
+          record.grade_level && record.grade_level === currentGrade
+        );
+      }
+
+      // Section filter
+      if (currentSection) {
+        filteredData = filteredData.filter(record => 
+          record.section && record.section === currentSection
+        );
+      }
+
+      if (filteredData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px; color: #999;">No records match the selected filters</td></tr>';
+        return;
+      }
+
+      filteredData.forEach(record => {
+        const timeIn = formatDateTime(record.checkin_time);
+        const timeOut = formatDateTime(record.checkout_time);
+        const type = getTypeLabel(record.department, record.grade_level);
+        const badgeClass = type === 'student' ? 'student' : 'employee';
+
+        const row = document.createElement('tr');
+        row.setAttribute('data-id', record.id);
+        row.setAttribute('data-type', type);
+        row.innerHTML = `
+          <td>${record.id}</td>
+          <td>${record.name || ''}</td>
+          <td><span class="type-badge ${badgeClass}">${type}</span></td>
+          <td>${record.department || ''}</td>
+          <td>${record.grade_level || '-'}</td>
+          <td>${record.section || '-'}</td>
+          <td>${timeIn}</td>
+          <td>${timeOut}</td>
+          <td>${record.status || ''}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function updateFilterStats(data) {
+      const studentCount = data.filter(record => 
+        record.grade_level || isStudent(record.department)
+      ).length;
+      const employeeCount = data.length - studentCount;
+      
+      document.getElementById('studentCount').textContent = studentCount;
+      document.getElementById('employeeCount').textContent = employeeCount;
+    }
+
+    // ===================== FILTER HANDLING =====================
+    // Type filter
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentFilter = this.dataset.filter;
+        displayAttendance(allRecords);
+      });
+    });
+
+    // Grade filter
+    document.getElementById('gradeFilter').addEventListener('change', function() {
+      currentGrade = this.value;
+      displayAttendance(allRecords);
+    });
+
+    // Section filter
+    document.getElementById('sectionFilter').addEventListener('change', function() {
+      currentSection = this.value;
+      displayAttendance(allRecords);
+    });
+
+    // Reset filters
+    document.getElementById('resetFiltersBtn').addEventListener('click', function() {
+      currentFilter = 'all';
+      currentGrade = '';
+      currentSection = '';
+      
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.filter-btn[data-filter="all"]').classList.add('active');
+      document.getElementById('gradeFilter').value = '';
+      document.getElementById('sectionFilter').value = '';
+      
+      displayAttendance(allRecords);
+    });
+
+    // ===================== FILE UPLOAD HANDLING =====================
+    const fileInput = document.getElementById('attendanceFile');
+    const fileNameDisplay = document.getElementById('fileName');
+    const previewBtn = document.getElementById('previewBtn');
+    const previewModal = document.getElementById('previewModal');
+    const cancelUploadBtn = document.getElementById('cancelUploadBtn');
+    const confirmUploadBtn = document.getElementById('confirmUploadBtn');
+
+    fileInput.addEventListener('change', function(e) {
+      if (fileInput.files.length > 0) {
+        fileNameDisplay.textContent = '✓ Selected: ' + fileInput.files[0].name;
+        previewBtn.style.display = 'block';
+      } else {
+        fileNameDisplay.textContent = '';
+        previewBtn.style.display = 'none';
+      }
+    });
+
+    previewBtn.addEventListener('click', function() {
+      if (!fileInput.files || fileInput.files.length === 0) return;
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      fetch('/api/attendance/preview', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          displayPreview(data.data);
+          previewModal.style.display = 'block';
+          previewBtn.style.display = 'none';
+        } else {
+          alert('Error reading file: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        alert('Failed to preview file');
+      });
+    });
+
+    function displayPreview(data) {
+      const previewContent = document.getElementById('previewContent');
+      
+      if (!data || data.length === 0) {
+        previewContent.innerHTML = '<p style="color: red;">No data found in file</p>';
+        return;
+      }
+
+      let html = '<table class="table"><thead><tr>';
+      
+      const headers = Object.keys(data[0]);
+      headers.forEach(key => {
+        html += '<th>' + key + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+
+      data.forEach(row => {
+        html += '<tr>';
+        headers.forEach(key => {
+          const value = row[key] || '';
+          html += '<td>' + value + '</td>';
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody></table>';
+      previewContent.innerHTML = html;
+    }
+
+    cancelUploadBtn.addEventListener('click', function() {
+      previewModal.style.display = 'none';
+      previewBtn.style.display = 'block';
+    });
+
+    confirmUploadBtn.addEventListener('click', function() {
+      if (!fileInput.files || fileInput.files.length === 0) return;
+
+      fetch('/api/attendance/records')
+        .then(response => response.json())
+        .then(data => {
+          let message = 'Confirm upload:\n\n';
+          
+          if (data.length > 0) {
+            message += 'Records already exist for today.\n\n';
+            message += 'Choose an option:\n';
+            message += '[OK] Replace all records\n';
+            message += '[Cancel] Add to existing records';
+            
+            if (confirm(message)) {
+              uploadWithClear();
+            } else {
+              uploadWithoutClear();
+            }
+          } else {
+            uploadWithoutClear();
+          }
+        })
+        .catch(err => {
+          console.error('Error checking records:', err);
+          uploadWithoutClear();
+        });
+    });
+
+    function uploadWithClear() {
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      fetch('/api/attendance/clear', {
+        method: 'DELETE'
+      })
+      .then(response => response.json())
+      .then(clearData => {
+        return fetch('/api/attendance/upload', {
+          method: 'POST',
+          body: formData
+        });
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert('Records replaced! ' + data.uploaded + ' records added.');
+          previewModal.style.display = 'none';
+          fileInput.value = '';
+          fileNameDisplay.textContent = '';
+          loadAttendance();
+          renderCalendar();
+        } else {
+          alert('Error uploading file: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        alert('Failed to upload file');
+      });
+    }
+
+    function uploadWithoutClear() {
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      fetch('/api/attendance/upload', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert('Attendance data added! ' + data.uploaded + ' records added.');
+          previewModal.style.display = 'none';
+          fileInput.value = '';
+          fileNameDisplay.textContent = '';
+          loadAttendance();
+          renderCalendar();
+        } else {
+          alert('Error uploading file: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        alert('Failed to upload file');
+      });
+    }
+
+    // ===================== CLEAR BUTTON HANDLER =====================
+    // Populate year and day filters
+function populateDateFilters() {
+  const yearSelect = document.getElementById('deleteYearFilter');
+  const daySelect = document.getElementById('deleteDayFilter');
+  
+  // Populate years (current year ± 5 years)
+  const currentYear = new Date().getFullYear();
+  yearSelect.innerHTML = '<option value="">All Years</option>';
+  for (let y = currentYear - 5; y <= currentYear + 5; y++) {
+    const option = document.createElement('option');
+    option.value = y;
+    option.textContent = y;
+    if (y === currentYear) option.selected = true;
+    yearSelect.appendChild(option);
+  }
+  
+  // Populate days (1-31)
+  daySelect.innerHTML = '<option value="">All Days</option>';
+  for (let d = 1; d <= 31; d++) {
+    const option = document.createElement('option');
+    option.value = String(d).padStart(2, '0');
+    option.textContent = d;
+    daySelect.appendChild(option);
+  }
+}
+
+// Clear All button (unchanged)
+document.getElementById('clearBtn').addEventListener('click', function() {
+  if (!confirm('This will delete ALL attendance records. Are you sure?')) {
+    return;
+  }
+
+  fetch('/api/attendance/clear', {
+    method: 'DELETE'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert('All attendance records cleared.');
+      loadAttendance();
+      renderCalendar();
+    } else {
+      alert('Error clearing records: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(err => {
+    console.error('Error:', err);
+    alert('Failed to clear records');
+  });
+});
+
+// Delete Filtered Records button
+document.getElementById('deleteFilteredBtn').addEventListener('click', function() {
+  const year = document.getElementById('deleteYearFilter').value;
+  const month = document.getElementById('deleteMonthFilter').value;
+  const day = document.getElementById('deleteDayFilter').value;
+  
+  if (!year && !month && !day) {
+    alert('Please select at least one date filter (Year, Month, or Day)');
+    return;
+  }
+  
+  let confirmMsg = 'Delete all records';
+  if (year) confirmMsg += ` from year ${year}`;
+  if (month) confirmMsg += ` in month ${month}`;
+  if (day) confirmMsg += ` on day ${day}`;
+  confirmMsg += '?';
+  
+  if (!confirm(confirmMsg)) {
+    return;
+  }
+  
+  const params = new URLSearchParams();
+  if (year) params.append('year', year);
+  if (month) params.append('month', month);
+  if (day) params.append('day', day);
+  
+  fetch(`/api/attendance/delete-by-date?${params.toString()}`, {
+    method: 'DELETE'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert(`Deleted ${data.deleted_count} record(s)`);
+      loadAttendance();
+      renderCalendar();
+    } else {
+      alert('Error deleting records: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(err => {
+    console.error('Error:', err);
+    alert('Failed to delete records');
+  });
+});
+
+    // ===================== CALENDAR HANDLING =====================
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      
+      document.getElementById('monthDisplay').textContent = 
+        currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+      let html = '';
+      let dayCount = 1;
+
+      for (let i = firstDay - 1; i >= 0; i--) {
+        html += '<td class="other-month">' + (daysInPrevMonth - i) + '</td>';
+      }
+
+      for (let i = 1; i <= daysInMonth; i++) {
+        const date = new Date(year, month, i);
+        const today = new Date();
+        const isToday = date.toDateString() === today.toDateString();
+        const isSelected = date.toDateString() === selectedDate.toDateString();
+
+        let className = '';
+        if (isToday) className = 'today';
+        else if (isSelected) className = 'selected';
+
+        html += '<td class="' + className + '" onclick="selectDate(' + i + ')">' + i + '</td>';
+
+        if ((firstDay + i) % 7 === 0) html += '</tr><tr>';
+      }
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      for (let i = 1; i <= totalCells - (firstDay + daysInMonth); i++) {
+        html += '<td class="other-month">' + i + '</td>';
+      }
+
+      document.getElementById('calendarBody').innerHTML = '<tr>' + html + '</tr>';
+    }
+
+    function selectDate(day) {
+      selectedDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+      renderCalendar();
+      filterAttendanceByDate(selectedDate);
+    }
+
+    function filterAttendanceByDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const filterDateStr = `${year}-${month}-${day}`;
+      
+      fetch('/api/attendance/records')
+        .then(response => response.json())
+        .then(data => {
+          const filteredData = data.filter(record => {
+            if (!record.checkin_time) return false;
+            const recordDate = record.checkin_time.split(' ')[0];
+            return recordDate === filterDateStr;
+          });
+
+          allRecords = filteredData;
+          displayAttendance(filteredData);
+          updateFilterStats(filteredData);
+          loadGradesAndSections();
+        })
+        .catch(err => console.error('Error filtering attendance:', err));
+    }
+
+    document.getElementById('prevMonth').addEventListener('click', function() {
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      renderCalendar();
+    });
+
+    document.getElementById('nextMonth').addEventListener('click', function() {
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      renderCalendar();
+    });
+
+    // ===================== INITIALIZE PAGE =====================
+   window.addEventListener('load', function() {
+  renderCalendar();
+  loadAttendance();
+  populateDateFilters();
+});
+
+    // ===================== DELETE HANDLING =====================
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('btn-delete')) {
+        const id = e.target.dataset.id;
+        deleteAttendance(id);
+      }
+    });
+
+    function deleteAttendance(id) {
+      if (!confirm('Are you sure you want to delete this attendance record?')) return;
+
+      fetch('/api/attendance/delete/' + id, {
+        method: 'DELETE'
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert('Attendance record deleted successfully!');
+          loadAttendance();
+        } else {
+          alert('Error deleting record: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        alert('Failed to delete record');
+      });
+    }
+    </script>
+    </body>
+    </html>
